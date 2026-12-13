@@ -1,0 +1,23 @@
+# Web Server, Templates & File Uploads
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+
+# Agentic Orchestration & Groq LLM
+langgraph
+langchain-core
+langchain-groq
+langchain-community
+langsmith
+
+# Configuration & Validation
+pydantic
+pydantic-settings
+python-dotenv
+
+# Database & Auth
+supabase
+
+# Testing (for tests/backend_connection.py)
+pytest
