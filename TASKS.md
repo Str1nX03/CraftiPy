@@ -43,19 +43,19 @@
 **Goal:** Protect LLM endpoints with pre-flight token estimation, and reactive 429/header tracking. (Auth and daily quota skipped for personal use.)
 
 ### 1.1 Token Estimator & Rate Guard (`src/core/rate_guard.py`)
-- [ ] Implement `def estimate_tokens(text: str) -> int` (conservative heuristic: `max(1, len(text) // 3)` or `ceil(len(text) / 3.5)` to avoid undercounting code/HTML).
-- [ ] Implement `class RateGuard` (thread/async-safe with `asyncio.Lock`):
+- [x] Implement `def estimate_tokens(text: str) -> int` (conservative heuristic: `max(1, len(text) // 3)` or `ceil(len(text) / 3.5)` to avoid undercounting code/HTML).
+- [x] Implement `class RateGuard` (thread/async-safe with `asyncio.Lock`):
   - Track `remaining_requests: int | None`, `remaining_tokens: int | None`, `reset_at: float`.
   - `def update_from_headers(self, headers: Mapping[str, str]) -> None` parsing `x-ratelimit-remaining-requests`, `x-ratelimit-remaining-tokens`, `x-ratelimit-reset-requests`, `x-ratelimit-reset-tokens`.
   - `async def preflight_check(self, estimated_input_tokens: int) -> None`: if `remaining_tokens` is known and `< estimated_input_tokens`, sleep until `reset_at` (if `< 10s`) or raise `RateLimitExceededError(retry_after=...)`.
   - `async def handle_429(self, retry_after_header: str | None) -> float`: parse `retry-after` and enforce jittered backoff or raise `RateLimitExceededError`.
-- [ ] **Edge Cases:**
+- [x] **Edge Cases:**
   - Groq header durations can be formatted like `"1m12.5s"` or `"450ms"` or float seconds — write a dedicated `parse_duration_seconds(val: str) -> float` helper.
   - Never block the FastAPI event loop with `time.sleep()`; always use `await asyncio.sleep()`.
 
 ### Phase 1 Verification
-- [ ] Unit test `parse_duration_seconds()` against `"450ms"`, `"12s"`, `"1m5.2s"`, and `"30"`.
-- [ ] Unit test `RateGuard.preflight_check()` raises `RateLimitExceededError` when `remaining_tokens < estimated_input_tokens` and reset window exceeds threshold.
+- [x] Unit test `parse_duration_seconds()` against `"450ms"`, `"12s"`, `"1m5.2s"`, and `"30"`.
+- [x] Unit test `RateGuard.preflight_check()` raises `RateLimitExceededError` when `remaining_tokens < estimated_input_tokens` and reset window exceeds threshold.
 
 ---
 
