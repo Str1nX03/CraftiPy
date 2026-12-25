@@ -9,33 +9,33 @@
 **Goal:** Establish project hygiene, environment contracts, typed settings, singleton SDK clients, and domain-specific exception hierarchy.
 
 ### 0.1 Environment & Repo Hygiene
-- [ ] **`.env.example`**: Document all required environment variables without secrets:
+- [x] **`.env.example`**: Document all required environment variables without secrets:
   - `GROQ_API_KEY=`
   - `LANGSMITH_API_KEY=`
   - `LANGSMITH_PROJECT=craftipy`
   - Optional tuning vars: `GROQ_MODEL=llama-3.3-70b-versatile`
-- [ ] **`.gitignore`**: Ignore `.env`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.ipynb_checkpoints/`, and OS artifacts (`.DS_Store`, `Thumbs.db`).
-- [ ] **`requirements.txt`**: Verify pinned/compatible versions for `fastapi`, `uvicorn[standard]`, `jinja2`, `python-multipart`, `langgraph`, `langchain-core`, `langchain-groq`, `langsmith`, `pydantic`, `pydantic-settings`, `python-dotenv`, `psycopg[binary]`, `pytest`.
+- [x] **`.gitignore`**: Ignore `.env`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.ipynb_checkpoints/`, and OS artifacts (`.DS_Store`, `Thumbs.db`).
+- [x] **`requirements.txt`**: Verify pinned/compatible versions for `fastapi`, `uvicorn[standard]`, `jinja2`, `python-multipart`, `langgraph`, `langchain-core`, `langchain-groq`, `langsmith`, `pydantic`, `pydantic-settings`, `python-dotenv`, `psycopg[binary]`, `pytest`.
 
 ### 0.2 Domain Exceptions (`src/exception.py`)
-- [ ] Implement base exception `CraftiPyError(Exception)` with `message: str`, `status_code: int`, and `details: dict | None = None`.
-- [ ] Implement `RateLimitExceededError(CraftiPyError)` (HTTP `429`) carrying `retry_after: float` and `limit_type: str` (`"tpm" | "rpm" | "daily_quota"`).
-- [ ] Implement `ASTParseError(CraftiPyError)` (HTTP `422`) carrying `filename: str` and `lineno: int | None`.
-- [ ] Implement `GenerationValidationError(CraftiPyError)` (HTTP `422`) carrying `violations: list[str]` (e.g., forbidden frameworks, path traversal, missing entry HTML).
+- [x] Implement base exception `CraftiPyError(Exception)` with `message: str`, `status_code: int`, and `details: dict | None = None`.
+- [x] Implement `RateLimitExceededError(CraftiPyError)` (HTTP `429`) carrying `retry_after: float` and `limit_type: str` (`"tpm" | "rpm" | "daily_quota"`).
+- [x] Implement `ASTParseError(CraftiPyError)` (HTTP `422`) carrying `filename: str` and `lineno: int | None`.
+- [x] Implement `GenerationValidationError(CraftiPyError)` (HTTP `422`) carrying `violations: list[str]` (e.g., forbidden frameworks, path traversal, missing entry HTML).
 
 ### 0.3 Settings & Singleton Clients (`src/core/config.py`)
-- [ ] Implement `class Settings(BaseSettings)` using `pydantic_settings.SettingsConfigDict(env_file=".env", extra="ignore")`:
+- [x] Implement `class Settings(BaseSettings)` using `pydantic_settings.SettingsConfigDict(env_file=".env", extra="ignore")`:
   - Required fields: `GROQ_API_KEY`
   - Optional fields with defaults: `LANGSMITH_API_KEY: str | None = None`, `LANGSMITH_PROJECT: str = "craftipy"`, `GROQ_MODEL: str = "llama-3.3-70b-versatile"`, `DAILY_GENERATION_LIMIT: int = 20`, `MAX_UPLOAD_BYTES: int = 256_000`
-- [ ] Implement `@lru_cache(maxsize=1) def get_settings() -> Settings`
-- [ ] Implement `@lru_cache(maxsize=1) def get_groq_client() -> ChatGroq` (configured with `streaming=True`, `temperature=0.2`, `api_key=settings.GROQ_API_KEY`)
-- [ ] **Edge Cases:**
+- [x] Implement `@lru_cache(maxsize=1) def get_settings() -> Settings`
+- [x] Implement `@lru_cache(maxsize=1) def get_groq_client() -> ChatGroq` (configured with `streaming=True`, `temperature=0.2`, `api_key=settings.GROQ_API_KEY`)
+- [x] **Edge Cases:**
   - Fail fast on startup if required keys are missing or empty.
   - Ensure `LANGSMITH_TRACING=true` is only enabled if `LANGSMITH_API_KEY` is non-empty so local dev without LangSmith does not crash.
 
 ### Phase 0 Verification
-- [ ] Run `python -c "from src.core.config import get_settings; print(get_settings().GROQ_MODEL)"` and confirm clean load from `.env`.
-- [ ] Confirm `get_settings() is get_settings()` (singleton identity).
+- [x] Run `python -c "from src.core.config import get_settings; print(get_settings().GROQ_MODEL)"` and confirm clean load from `.env`.
+- [x] Confirm `get_settings() is get_settings()` (singleton identity).
 
 ---
 
