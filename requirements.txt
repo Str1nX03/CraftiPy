@@ -16,8 +16,8 @@ pydantic
 pydantic-settings
 python-dotenv
 
-# Database & Auth
-supabase
+# Database & Auth (Neon PostgreSQL)
+psycopg[binary]
 
 # Testing (for tests/backend_connection.py)
 pytest

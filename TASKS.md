@@ -11,14 +11,12 @@
 ### 0.1 Environment & Repo Hygiene
 - [ ] **`.env.example`**: Document all required environment variables without secrets:
   - `GROQ_API_KEY=`
-  - `SUPABASE_URL=`
-  - `SUPABASE_ANON_KEY=`
-  - `SUPABASE_SERVICE_ROLE_KEY=`
+  - `DATABASE_URL=`
   - `LANGSMITH_API_KEY=`
   - `LANGSMITH_PROJECT=craftipy`
   - Optional tuning vars: `GROQ_MODEL=llama-3.3-70b-versatile`, `DAILY_USER_QUOTA=20`
 - [ ] **`.gitignore`**: Ignore `.env`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.ipynb_checkpoints/`, and OS artifacts (`.DS_Store`, `Thumbs.db`).
-- [ ] **`requirements.txt`**: Verify pinned/compatible versions for `fastapi`, `uvicorn[standard]`, `jinja2`, `python-multipart`, `langgraph`, `langchain-core`, `langchain-groq`, `langsmith`, `pydantic`, `pydantic-settings`, `python-dotenv`, `supabase`, `pytest`.
+- [ ] **`requirements.txt`**: Verify pinned/compatible versions for `fastapi`, `uvicorn[standard]`, `jinja2`, `python-multipart`, `langgraph`, `langchain-core`, `langchain-groq`, `langsmith`, `pydantic`, `pydantic-settings`, `python-dotenv`, `psycopg[binary]`, `pytest`.
 
 ### 0.2 Domain Exceptions (`src/exception.py`)
 - [ ] Implement base exception `CraftiPyError(Exception)` with `message: str`, `status_code: int`, and `details: dict | None = None`.
@@ -28,11 +26,11 @@
 
 ### 0.3 Settings & Singleton Clients (`src/core/config.py`)
 - [ ] Implement `class Settings(BaseSettings)` using `pydantic_settings.SettingsConfigDict(env_file=".env", extra="ignore")`:
-  - Required fields: `GROQ_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
+  - Required fields: `GROQ_API_KEY`, `DATABASE_URL`
   - Optional fields with defaults: `LANGSMITH_API_KEY: str | None = None`, `LANGSMITH_PROJECT: str = "craftipy"`, `GROQ_MODEL: str = "llama-3.3-70b-versatile"`, `DAILY_GENERATION_LIMIT: int = 20`, `MAX_UPLOAD_BYTES: int = 256_000`
 - [ ] Implement `@lru_cache(maxsize=1) def get_settings() -> Settings`
 - [ ] Implement `@lru_cache(maxsize=1) def get_groq_client() -> ChatGroq` (configured with `streaming=True`, `temperature=0.2`, `api_key=settings.GROQ_API_KEY`)
-- [ ] Implement `@lru_cache(maxsize=1) def get_supabase_client() -> Client` (using `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` for server-side JWT & quota verification)
+- [ ] Implement `@lru_cache(maxsize=1) def get_db_connection()` (using `DATABASE_URL` for Neon PostgreSQL server-side quota verification)
 - [ ] **Edge Cases:**
   - Fail fast on startup if required keys are missing or empty.
   - Ensure `LANGSMITH_TRACING=true` is only enabled if `LANGSMITH_API_KEY` is non-empty so local dev without LangSmith does not crash.
@@ -44,18 +42,18 @@
 ---
 
 ## Phase 1: Auth, Daily Quota & Groq Rate Guard
-**Goal:** Protect LLM endpoints with Supabase JWT verification, per-user daily quotas, pre-flight token estimation, and reactive 429/header tracking.
+**Goal:** Protect LLM endpoints with Neon PostgreSQL-backed per-user daily quotas, pre-flight token estimation, and reactive 429/header tracking.
 
-### 1.1 Supabase Auth & Quota Dependency (`src/core/auth.py`)
+### 1.1 Neon DB Auth & Quota Dependency (`src/core/auth.py`)
 - [ ] Define `class AuthenticatedUser(BaseModel)` with `user_id: str`, `email: str | None`, `remaining_quota: int`.
 - [ ] Implement `async def get_current_user(authorization: str | None = Header(default=None)) -> AuthenticatedUser`:
-  - Extract `Bearer <token>`, validate via `supabase.auth.get_user(token)`, raise `HTTPException(401)` on missing/expired/invalid JWT.
+  - Extract `Bearer <token>`, validate the JWT, raise `HTTPException(401)` on missing/expired/invalid JWT.
 - [ ] Implement `async def check_and_increment_quota(user_id: str, action: Literal["generate", "refine"]) -> int`:
-  - Query/upsert daily usage counter in Supabase (keyed by `(user_id, utc_date)`), raise `RateLimitExceededError` if `count >= settings.DAILY_GENERATION_LIMIT`.
+  - Query/upsert daily usage counter in Neon PostgreSQL (keyed by `(user_id, utc_date)`), raise `RateLimitExceededError` if `count >= settings.DAILY_GENERATION_LIMIT`.
   - Return remaining quota after increment.
 - [ ] **Edge Cases:**
   - Support an explicit `DEV_BYPASS_AUTH` flag (only when `APP_ENV=development`) or clean mockable dependency override for `pytest` and local UI testing.
-  - Handle Supabase network timeouts gracefully (raise `503 Service Unavailable` rather than leaking stack traces).
+  - Handle Neon PostgreSQL network timeouts gracefully (raise `503 Service Unavailable` rather than leaking stack traces).
 
 ### 1.2 Token Estimator & Rate Guard (`src/core/rate_guard.py`)
 - [ ] Implement `def estimate_tokens(text: str) -> int` (conservative heuristic: `max(1, len(text) // 3)` or `ceil(len(text) / 3.5)` to avoid undercounting code/HTML).
@@ -242,7 +240,7 @@
   - Return `StreamingResponse(run_generation_stream(...), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})`.
 - [ ] `POST /api/refine`:
   - Accept JSON body `RefineRequest(instruction: str, current_files: dict[str, str], theme_id: str, backend_files: dict[str, str] | None = None)`.
-  - Authenticate & check daily quota (`"refine"`).
+  - Authenticate & check daily quota via `Depends(get_current_user)` + `check_and_increment_quota(..., "refine")`.
   - Return `StreamingResponse(run_refinement_stream(...), media_type="text/event-stream", ...)`.
 - [ ] `POST /api/download`:
   - Accept JSON body `DownloadRequest(files: dict[str, str], project_name: str = "craftipy-site")`.
@@ -294,7 +292,7 @@
 - [ ] **Stream Parser Tests:** Split-token `<<<FILE:path>>>` and `<<<END_FILE>>>` boundary handling, truncated stream `finalize()`.
 - [ ] **Surgical Merge & Refinement Tests:** Verify unchanged files are preserved and `theme.css` is re-injected.
 - [ ] **Validator & ZIP Tests:** Path traversal rejection, Tailwind/React rejection, `build_preview_srcdoc()` inlining, `create_zip_bytes()` round-trip.
-- [ ] **Live Connectivity Tests (marked `@pytest.mark.integration`):** Verify Groq API round-trip and Supabase client connectivity when `.env` credentials are present (skip gracefully if unconfigured).
+- [ ] **Live Connectivity Tests (marked `@pytest.mark.integration`):** Verify Groq API round-trip and Neon PostgreSQL client connectivity when `.env` credentials are present (skip gracefully if unconfigured).
 
 ### 8.2 Documentation (`README.md` & `research.ipynb`)
 - [ ] Write `README.md` covering architecture diagram, Zero-Disk Runtime principle, local setup (`.venv`, `.env`, `uvicorn app:app --reload`), and running `pytest tests/backend_connection.py`.

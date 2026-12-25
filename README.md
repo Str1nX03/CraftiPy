@@ -10,7 +10,7 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Agentic-1C3C3C?style=for-the-badge)](https://www.langchain.com/langgraph)
 [![Groq](https://img.shields.io/badge/Groq-Fast%20Inference-F55036?style=for-the-badge)](https://groq.com/)
-[![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20Quota-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Neon](https://img.shields.io/badge/Neon-PostgreSQL-08063D?style=for-the-badge&logo=neon&logoColor=white)](https://neon.tech/)
 ![Vanilla JS](https://img.shields.io/badge/Vanilla-HTML%20%7C%20CSS%20%7C%20JS-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 
 [Why CraftiPy](#why-craftipy) • [How It Works](#how-it-works) • [Features](#features) • [Architecture](#architecture) • [Themes](#themes) • [API](#api-reference) • [Quickstart](#quickstart) • [Configuration](#configuration)
@@ -60,7 +60,7 @@ Files never touch server disk: they move from `dict[str, str]` → `io.BytesIO` 
 | 🛡️ | **Sandboxed live preview** | Inlines static assets and Jinja2 `url_for(...)` references into a self-contained `srcdoc` with zero network calls. |
 | 🔁 | **Refinement + undo** | Edits emit only changed files, merge onto the current checkpoint, and push snapshots to `window.craftHistory`. |
 | 🎨 | **Anti-slop design system** | Four themes, each injected as a ~150-token cheat sheet while the full stylesheet ships in the export. |
-| 🔒 | **Production guardrails** | Supabase JWT auth and quotas, Groq rate guarding, path-traversal protection, and vanilla-only output validation. |
+| 🔒 | **Production guardrails** | Neon PostgreSQL-backed quotas, Groq rate guarding, path-traversal protection, and vanilla-only output validation. |
 | 🧠 | **Prefix-cached prompts** | Fully static `GENERATE` and `REFINE` system prompts maximize Groq prompt-cache hits. |
 | 📦 | **True zero-disk export** | The ZIP is built in `io.BytesIO` and streamed straight to the browser. |
 
@@ -72,7 +72,7 @@ Files never touch server disk: they move from `dict[str, str]` → `io.BytesIO` 
 flowchart TD
     UI["Studio UI (templates/product.html)<br/>Prompt + .py Files + Theme"] -->|"POST /api/generate (multipart)"| API["FastAPI Entry Point (app.py)"]
     MEM["Browser RAM<br/>window.craftFiles + window.craftHistory"] -->|"POST /api/refine (JSON)"| API
-    API --> AUTH["Supabase JWT + Daily Quota<br/>(src/core/auth.py)"]
+    API --> AUTH["Neon PostgreSQL Quota<br/>(src/core/auth.py)"]
     AUTH --> AST["AST Backend Extractor<br/>(src/parser/backend_ast.py)"]
     AST -->|"BackendContract"| GRAPH["LangGraph Crafter<br/>(src/agents/crafter.py)"]
     GRAPH <-->|"Preflight + x-ratelimit + 429"| RG["Groq Rate Guard<br/>(src/core/rate_guard.py)"]
@@ -121,7 +121,7 @@ flowchart TD
 
 ## Quickstart
 
-**Prerequisites:** Python 3.11+, a [Groq](https://groq.com/) API key, and a [Supabase](https://supabase.com/) project.
+**Prerequisites:** Python 3.11+, a [Groq](https://groq.com/) API key, and a [Neon](https://neon.tech/) PostgreSQL project.
 
 ```bash
 git clone https://github.com/<your-username>/CraftiPy.git
@@ -149,9 +149,12 @@ Fill in `.env`:
 
 ```dotenv
 GROQ_API_KEY=your_groq_key
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_ANON_KEY=your_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+DATABASE_URL=postgresql://user:password@hostname.neon.tech/dbname?sslmode=require
+LANGSMITH_API_KEY=
+LANGSMITH_PROJECT=craftipy
+GROQ_MODEL=llama-3.3-70b-versatile
+DAILY_GENERATION_LIMIT=20
+MAX_UPLOAD_BYTES=256000
 ```
 
 Launch:
@@ -175,9 +178,7 @@ uvicorn app:app --reload --port 8000
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
 | `GROQ_API_KEY` | Yes | — | Groq API key for inference |
-| `SUPABASE_URL` | Yes | — | Supabase project URL |
-| `SUPABASE_ANON_KEY` | Yes | — | Supabase public anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | — | Server-side JWT & quota verification |
+| `DATABASE_URL` | Yes | — | Neon PostgreSQL connection string (e.g. `postgresql://user:pass@hostname.neon.tech/dbname?sslmode=require`) |
 | `LANGSMITH_API_KEY` | No | — | Enables LangSmith tracing when set |
 | `LANGSMITH_PROJECT` | No | `craftipy` | LangSmith project name |
 | `GROQ_MODEL` | No | `llama-3.3-70b-versatile` | Model used for generation |
@@ -199,7 +200,7 @@ CraftiPy/
 │   ├── exception.py              # Domain exception hierarchy
 │   ├── utils.py                  # Validation, srcdoc preview & ZIP builder
 │   ├── core/
-│   │   ├── config.py             # Settings + cached Groq & Supabase clients
+│   │   ├── config.py             # Settings + cached Groq & Neon DB clients
 │   │   ├── auth.py               # JWT verification + daily quota
 │   │   └── rate_guard.py         # Token estimation, headers & 429 backoff
 │   ├── parser/
@@ -230,7 +231,7 @@ CraftiPy/
 
 ---
 
-**Built with FastAPI · LangGraph · Groq · Supabase**
+**Built with FastAPI · LangGraph · Groq · Neon PostgreSQL**
 
 <sub>Vanilla HTML, CSS & JavaScript — because good frontends don't need a framework.</sub>
 
