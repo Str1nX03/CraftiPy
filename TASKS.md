@@ -245,23 +245,25 @@
 **Goal:** Build CraftiPy's own anti-AI-slop landing page and split-pane Studio UI with live SSE streaming, undo history, refinement loop, and RAM-only ZIP export.
 
 ### 7.1 Landing Page (`templates/home.html`) & Styles (`static/css/style.css`, `static/js/animation.js`)
-- [x] Build `templates/home.html`: hero section, architectural zero-disk explanation, interactive showcase of the 4 anti-slop themes, CTA linking to `/studio`.
-- [x] Style `static/css/style.css` with CraftiPy's own high-craft editorial/swiss aesthetic (responsive split-pane layout, accessible contrast, custom scrollbars, clean code viewer).
-- [x] Implement `static/js/animation.js` for subtle entrance/scroll reveals and theme preview transitions (respecting `prefers-reduced-motion`).
+- [x] Build `templates/home.html`: hero section with typewriter effect, architectural zero-disk explanation, interactive showcase of the 4 anti-slop themes with live hover previews, CTA linking to `/studio`.
+- [x] Style `static/css/style.css` with CraftiPy's own high-craft editorial/swiss aesthetic (responsive split-pane layout, accessible contrast, custom scrollbars, clean code viewer, button ripple effects).
+- [x] Implement `static/js/animation.js` for subtle entrance/scroll reveals, theme preview transitions with crossfade, typewriter hero headline, and button ripple effects (respecting `prefers-reduced-motion`).
 
 ### 7.2 Studio UI (`templates/product.html`) & Client State (`static/js/studio.js`)
 - [x] Build `templates/product.html` split-pane workspace:
-  - Left Pane: Prompt textarea, `.py` multi-file drag-and-drop/uploader (showing uploaded filenames + sizes), 4-theme selector, "Generate UI" button, post-generation Refinement input bar.
-  - Right Pane: Toolbar (Preview/Code tabs, Undo button with step count, Download .zip button, live streaming status badge), iframe preview, file-tree + code viewer.
+  - Left Pane: Prompt textarea with Cmd+Enter shortcut, `.py` multi-file drag-and-drop/uploader (showing filenames + sizes), 4-theme selector, "Generate UI" button with Stop, post-generation Refinement input bar, status banner.
+  - Right Pane: Toolbar (Preview/Code tabs, Undo button with step count, Download .zip button, live streaming status badge with provider indicator), iframe preview, syntax code viewer with copy button, file-tree.
 - [x] Implement `static/js/studio.js`:
-  - `window.craftFiles = {}` and `window.craftHistory = []`.
-  - `fetch()` + `ReadableStream` SSE parser consuming `file_start`, `file_chunk`, `file_end`, `error`, `done`.
+  - `window.craftFiles = {}` and `window.craftHistory = []` (max 15 snapshots).
+  - `fetch()` + `ReadableStream` SSE parser consuming `file_start`, `file_chunk`, `file_end`, `status`, `error`, `done`.
   - Live-update file tree and code viewer as chunks arrive; update `iframe.srcdoc` on `done`.
-  - `undoLastRefinement()` and `downloadZip()`.
+  - `undoLastRefinement()` (Cmd+Z) and `downloadZip()`.
+  - NVIDIA provider fallback status messages.
 - [x] Edge Cases:
   - Disable buttons during SSE; AbortController "Stop" button.
   - Handle `429` rate-limit with `retry-after` countdown.
   - Cap `window.craftHistory` at 15 snapshots.
+  - Keyboard shortcuts: Cmd+Enter to generate/refine, Cmd+Z to undo.
 
 ### Phase 7 Verification
 - [ ] Manual browser check: load `/`, navigate to `/studio`, upload a sample `.py` file, trigger generation, inspect `window.craftFiles`, run a refinement, click `Undo`, verify downloaded `.zip` opens cleanly.

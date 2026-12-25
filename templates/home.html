@@ -13,14 +13,14 @@
         <span class="brand-mark">C</span>
         <span class="brand-name">Crafti<span>Py</span></span>
       </div>
-      <a href="/studio" class="btn btn-primary">Open Studio &rarr;</a>
+      <a href="/studio" class="btn btn-primary btn-large">Open Studio &rarr;</a>
     </div>
   </header>
 
   <section class="hero">
     <div class="container hero-grid">
-      <div class="hero-content">
-        <h1>The agentic AI frontend architect for Python.</h1>
+      <div class="hero-content reveal">
+        <h1>The agentic AI frontend architect <span class="accent">for Python.</span></h1>
         <p class="hero-lead">
           Describe a UI in plain English. Get a complete, production-clean
           <code>templates/</code> + <code>static/</code> frontend — optionally
@@ -33,7 +33,7 @@
           <a href="#how-it-works" class="btn btn-outline">How It Works</a>
         </div>
       </div>
-      <div class="hero-visual">
+      <div class="hero-visual reveal">
         <div class="preview-card">
           <div class="preview-frame">
             <div class="frame-chrome">
@@ -43,7 +43,7 @@
                 <span class="dot dot-green"></span>
               </div>
             </div>
-            <iframe id="hero-preview" sandbox="allow-scripts allow-forms" srcdoc="&lt;html&gt;&lt;body&gt;&lt;h1&gt;CraftiPy&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
+            <iframe id="hero-preview" sandbox="allow-scripts allow-forms" srcdoc="&lt;html&gt;&lt;body style=&quot;font-family:system-ui,sans-serif;background:#ffffff;color:#111827;padding:2rem&quot;&gt;&lt;h1&gt;Preview&lt;/h1&gt;&lt;p&gt;Hover over a theme to see a live preview.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
           </div>
           <div class="preview-label">Live sandboxed preview &rarr;</div>
         </div>
@@ -53,8 +53,8 @@
 
   <section id="how-it-works" class="section section-zero-disk">
     <div class="container">
-      <h2 class="section-title">Zero-Disk Runtime</h2>
-      <p class="section-intro">
+      <h2 class="section-title reveal">Zero-Disk Runtime</h2>
+      <p class="section-intro reveal">
         Generated websites are <b>never</b> written to server disk. Everything
         lives in RAM and browser memory, from generation to export.
       </p>
@@ -75,7 +75,7 @@
           <p>Request targeted changes, undo anytime, then download the project as an in-memory <code>.zip</code>.</p>
         </div>
       </div>
-      <div class="zero-disk-note">
+      <div class="zero-disk-note reveal">
         <strong>Files never touch server disk:</strong> they move from
         <code>dict[str, str]</code> &rarr; <code>io.BytesIO</code> &rarr; SSE &rarr;
         <code>window.craftFiles</code> &rarr; <code>&lt;iframe srcdoc&gt;</code> &rarr; browser download.
@@ -85,8 +85,8 @@
 
   <section class="section section-themes">
     <div class="container">
-      <h2 class="section-title">Four Anti-Slop Design Systems</h2>
-      <p class="section-intro">
+      <h2 class="section-title reveal">Four Anti-Slop Design Systems</h2>
+      <p class="section-intro reveal">
         Opinionated, high-craft CSS themes so generated sites avoid generic
         Tailwind/gradient slop. Each ships as a ~150-token LLM cheat sheet.
       </p>
@@ -153,7 +153,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <p>&copy; 2026 CraftiPy. Built with FastAPI &middot; LangGraph &middot; Groq &middot; Neon PostgreSQL.</p>
+      <p>&copy; 2026 CraftiPy. Built with FastAPI &middot; LangGraph &middot; <span class="accent">NVIDIA Nemotron</span> &middot; Groq fallback &middot; Neon PostgreSQL.</p>
       <p class="footer-note">Vanilla HTML, CSS &amp; JavaScript — because good frontends don't need a framework.</p>
     </div>
   </footer>

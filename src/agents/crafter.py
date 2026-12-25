@@ -7,7 +7,7 @@ theme injection + validation. All file content stays in memory (dict[str, str]).
 import asyncio
 import json
 import copy
-from typing import AsyncIterator, Literal
+from typing import AsyncIterator, Literal, Optional
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import END, StateGraph
@@ -19,7 +19,7 @@ from src.agents.prompts import (
     build_generate_user_message,
     build_refine_user_message,
 )
-from src.core.config import get_groq_client, get_settings
+from src.core.config import get_llm_client, get_llm_client_fresh, get_settings
 from src.core.rate_guard import RateGuard, estimate_tokens
 from src.exception import GenerationValidationError
 from src.parser.backend_ast import (
@@ -114,40 +114,80 @@ async def _stream_llm_tokens(
     parser: FileStreamParser,
     rate_guard: RateGuard,
 ) -> AsyncIterator[StreamEvent]:
-    """Stream tokens from Groq through RateGuard + FileStreamParser."""
-    groq = get_groq_client()
+    """Stream tokens from LLM (NVIDIA primary, Groq fallback) through RateGuard + FileStreamParser.
+
+    Tries the primary provider (NVIDIA Nemotron) first. If it fails with a
+    non-cancelled error, transparently retries with Groq so generation never
+    silently dies. Events already yielded from the primary provider stand
+    (partial render), but the fallback regenerates the full file set.
+    """
+    primary_client, primary_provider = get_llm_client()
+
     messages = [
         SystemMessage(content=system_prompt),
         HumanMessage(content=user_message),
     ]
 
-    try:
-        async for chunk in groq.astream(messages):
-            token = chunk.content or ""
-            if not token:
-                continue
+    async def _run(client: BaseChatModel, provider: str):
+        try:
+            async for chunk in client.astream(messages):
+                token = chunk.content or ""
+                if not token:
+                    continue
 
-            chunk_tokens = estimate_tokens(token)
-            if chunk_tokens > 0:
-                await rate_guard.preflight_check(chunk_tokens)
+                chunk_tokens = estimate_tokens(token)
+                if chunk_tokens > 0:
+                    await rate_guard.preflight_check(chunk_tokens)
 
-            new_events = parser.feed(token)
-            for ev in new_events:
-                yield ev
+                new_events = parser.feed(token)
+                for ev in new_events:
+                    yield ev
+        except asyncio.CancelledError:
+            yield StreamEvent(
+                event="error",
+                data={"message": "Cancelled by client", "code": "client_disconnect"},
+            )
+            return
+        except Exception as exc:  # noqa: BLE001
+            yield StreamEvent(
+                event="error",
+                data={
+                    "message": str(exc),
+                    "code": "generation_error",
+                    "provider": provider,
+                },
+            )
+            return
 
-    except asyncio.CancelledError:
+    # ---- Try primary provider ----
+    primary_error: Optional[StreamEvent] = None
+    async for ev in _run(primary_client, primary_provider):
+        if (
+            ev.event == "error"
+            and ev.data.get("code") != "client_disconnect"
+        ):
+            primary_error = ev
+            break
+        yield ev
+
+    # ---- Fallback to Groq if primary failed ----
+    if primary_error is not None:
+        # Reset parser for a clean fallback attempt
+        parser.files = {}
+        parser._current_file = None
+        parser._buffer = ""
+
         yield StreamEvent(
-            event="error",
-            data={"message": "Cancelled by client", "code": "client_disconnect"},
+            event="status",
+            data={
+                "message": f"Primary provider ({primary_provider}) failed — falling back to Groq",
+                "provider": primary_provider,
+            },
         )
-        return
 
-    except Exception as exc:  # noqa: BLE001
-        yield StreamEvent(
-            event="error",
-            data={"message": str(exc), "code": "generation_error"},
-        )
-        return
+        fallback_client, fallback_provider = get_llm_client_fresh()
+        async for ev in _run(fallback_client, fallback_provider):
+            yield ev
 
 
 def _sse(event: StreamEvent) -> str:

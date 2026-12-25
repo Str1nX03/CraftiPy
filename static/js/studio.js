@@ -13,6 +13,7 @@
 
   let abortController = null;
   let streamReader = null;
+  let currentProvider = "nvidia"; // tracked from SSE status events
 
   // ------------------------------------------------------------------
   // DOM elements
@@ -43,10 +44,12 @@
     codePath: document.getElementById("code-path"),
     fileTreeContent: document.getElementById("file-tree-content"),
     copyCodeBtn: document.getElementById("copy-code-btn"),
+    fileNodeTemplate: document.getElementById("file-node-template"),
   };
 
   let selectedFiles = []; // File objects for upload
   let activeTab = "preview"; // 'preview' | 'code'
+  let statusTimer = null;
 
   // ------------------------------------------------------------------
   // Helpers
@@ -79,32 +82,43 @@
     }
   }
 
-  function showStatus(message, type = "info") {
+  function clearStatus() {
+    if (statusTimer) {
+      clearTimeout(statusTimer);
+      statusTimer = null;
+    }
+    el.statusBanner.style.display = "none";
+  }
+
+  function showStatus(message, type = "info", duration = 8000) {
+    clearStatus();
     el.statusBanner.textContent = message;
     el.statusBanner.className = `status-banner ${type}`;
     el.statusBanner.style.display = "block";
-    setTimeout(() => {
-      el.statusBanner.style.display = "none";
-    }, 8000);
+    if (duration > 0) {
+      statusTimer = setTimeout(() => {
+        el.statusBanner.style.display = "none";
+      }, duration);
+    }
   }
 
   function showStatusCountdown(message, seconds) {
+    clearStatus();
     el.statusBanner.textContent = message;
-    el.statusBanner.className = "status-banner error";
+    el.statusBanner.className = "status-banner warn";
     el.statusBanner.style.display = "block";
 
     let remaining = seconds;
-    const timer = setInterval(() => {
+    statusTimer = setInterval(() => {
       remaining -= 1;
       if (remaining <= 0) {
-        clearInterval(timer);
+        clearInterval(statusTimer);
+        statusTimer = null;
         el.statusBanner.style.display = "none";
         return;
       }
       el.statusBanner.textContent = `${message} (${remaining}s)`;
     }, 1000);
-
-    return timer;
   }
 
   function escapeHtml(unsafe) {
@@ -118,6 +132,14 @@
 
   function deepClone(obj) {
     return JSON.parse(JSON.stringify(obj));
+  }
+
+  function humanFileSize(bytes) {
+    if (bytes === 0) return "0 B";
+    const k = 1024;
+    const sizes = ["B", "KB", "MB", "GB"];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
   }
 
   // ------------------------------------------------------------------
@@ -174,7 +196,7 @@
       const div = document.createElement("div");
       div.className = "file-item";
       div.innerHTML = `
-        <span class="file-name">${escapeHtml(file.name)}</span>
+        <span class="file-name">${escapeHtml(file.name)} (${humanFileSize(file.size)})</span>
         <button type="button" class="file-remove" data-name="${escapeHtml(
           file.name
         )}">&times;</button>
@@ -253,11 +275,16 @@
 
     // Highlight active file
     const active = el.fileTreeContent.querySelector(
-      `[data-path="${el.codePath.textContent}"]`
+      `.file-node[data-path="${escapeHtmlSelector(el.codePath.textContent)}"]`
     );
     if (active) {
-      active.style.backgroundColor = "#e5e7eb";
+      active.classList.add("active");
     }
+  }
+
+  // CSS.escape for selectors (safe fallback)
+  function escapeHtmlSelector(sel) {
+    return sel.replace(/[!"#$%&'()*+,./:;<=>?@[\\]^`{|}~]/g, "\\$&");
   }
 
   function showCode(path) {
@@ -288,7 +315,8 @@
 
   el.tabPreview.addEventListener("click", showPreview);
   el.tabCode.addEventListener("click", () => {
-    const path = el.codePath.dataset.path || Object.keys(window.craftFiles)[0];
+    const path =
+      el.codePath.dataset.path || Object.keys(window.craftFiles)[0];
     if (path) showCode(path);
   });
 
@@ -298,7 +326,7 @@
     el.copyCodeBtn.textContent = "Copied!";
     setTimeout(() => {
       el.copyCodeBtn.textContent = original;
-    }, 1500);
+    }, 1200);
   });
 
   // ------------------------------------------------------------------
@@ -346,7 +374,7 @@
       }
     }
 
-    showStatus("Undid last refinement", "info");
+    showStatus("Undid last refinement", "info", 3000);
   }
 
   el.undoBtn.addEventListener("click", undoLastRefinement);
@@ -383,7 +411,7 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      showStatus("ZIP downloaded", "info");
+      showStatus("ZIP downloaded", "info", 3000);
     } catch (err) {
       showStatus("Download failed: " + err.message, "error");
     }
@@ -413,6 +441,7 @@
     }
 
     setStreaming(true);
+    clearStatus();
     showStatus("Generating UI…", "info");
     window.craftFiles = {};
     window.craftHistory = [];
@@ -470,6 +499,13 @@
             renderFileTree();
             break;
 
+          case "status":
+            showStatus(data.message || "Working…", "info", 0);
+            if (data.provider) {
+              currentProvider = data.provider;
+            }
+            break;
+
           case "error":
             showStatus(data.message || "Error", "error");
             if (data.code === "client_disconnect") {
@@ -483,14 +519,18 @@
             updatePreview(window.craftFiles);
             renderFileTree();
             el.downloadBtn.disabled = false;
-            showStatus("Generation complete", "info");
+            showStatus(
+              "Generation complete",
+              "info",
+              3000
+            );
             setStreaming(false);
             return;
         }
       }
     } catch (err) {
       if (err.name === "AbortError") {
-        showStatus("Generation stopped", "info");
+        showStatus("Generation stopped", "info", 3000);
       } else {
         showStatus("Generation error: " + err.message, "error");
       }
@@ -538,6 +578,7 @@
     };
 
     setStreaming(true);
+    clearStatus();
     showStatus("Refining UI…", "info");
 
     abortController = new AbortController();
@@ -588,6 +629,13 @@
           case "file_end":
             break;
 
+          case "status":
+            showStatus(data.message || "Working…", "info", 0);
+            if (data.provider) {
+              currentProvider = data.provider;
+            }
+            break;
+
           case "error":
             showStatus(data.message || "Error", "error");
             if (data.code === "client_disconnect") {
@@ -603,14 +651,14 @@
             el.downloadBtn.disabled = false;
             el.undoBtn.disabled = false;
             el.undoCount.textContent = window.craftHistory.length;
-            showStatus("Refinement complete", "info");
+            showStatus("Refinement complete", "info", 3000);
             setStreaming(false);
             return;
         }
       }
     } catch (err) {
       if (err.name === "AbortError") {
-        showStatus("Refinement stopped", "info");
+        showStatus("Refinement stopped", "info", 3000);
       } else {
         showStatus("Refinement error: " + err.message, "error");
       }
@@ -619,6 +667,30 @@
   }
 
   el.refineForm.addEventListener("submit", handleRefine);
+
+  // ------------------------------------------------------------------
+  // Keyboard shortcuts
+  // ------------------------------------------------------------------
+  document.addEventListener("keydown", (e) => {
+    // Cmd/Ctrl + Enter to generate (when focused on prompt)
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      if (document.activeElement === el.promptInput) {
+        e.preventDefault();
+        el.generateForm.requestSubmit();
+      }
+      if (document.activeElement === el.refineInput) {
+        e.preventDefault();
+        el.refineForm.requestSubmit();
+      }
+    }
+    // Cmd/Ctrl + Z to undo
+    if ((e.metaKey || e.ctrlKey) && e.key === "z" && !e.shiftKey) {
+      if (!el.generateBtn.disabled && !el.refineBtn.disabled) {
+        e.preventDefault();
+        undoLastRefinement();
+      }
+    }
+  });
 
   // ------------------------------------------------------------------
   // Init

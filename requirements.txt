@@ -4,10 +4,11 @@ uvicorn[standard]
 jinja2
 python-multipart
 
-# Agentic Orchestration & Groq LLM
+# Agentic Orchestration & LLM (NVIDIA primary, Groq fallback)
 langgraph
 langchain-core
 langchain-groq
+langchain-nvidia-ai-endpoints
 langchain-community
 langsmith
 
