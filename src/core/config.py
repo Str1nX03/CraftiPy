@@ -17,11 +17,14 @@ class Settings(BaseSettings):
     GROQ_API_KEY: str
 
     # Optional
-    LANGSMITH_API_KEY: Optional[str] = None
-    LANGSMITH_PROJECT: str = "craftipy"
-    GROQ_MODEL: str = "llama-3.3-70b-versatile"
-    DAILY_GENERATION_LIMIT: int = 20
-    MAX_UPLOAD_BYTES: int = 256_000
+    NEON_DATABASE_URL: Optional[str] = None
+    NVIDIA_API_KEY: Optional[str] = None
+    LANGCHAIN_API_KEY: Optional[str] = None
+    LANGCHAIN_PROJECT: str = "craftipy"
+    LANGCHAIN_ENDPOINT: str = "https://api.smith.langchain.com"
+    LANGCHAIN_TRACING_V2: str = "true"
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+    NVIDIA_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 
     @field_validator("GROQ_API_KEY")
     @classmethod

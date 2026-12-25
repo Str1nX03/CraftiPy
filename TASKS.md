@@ -26,12 +26,12 @@
 ### 0.3 Settings & Singleton Clients (`src/core/config.py`)
 - [x] Implement `class Settings(BaseSettings)` using `pydantic_settings.SettingsConfigDict(env_file=".env", extra="ignore")`:
   - Required fields: `GROQ_API_KEY`
-  - Optional fields with defaults: `LANGSMITH_API_KEY: str | None = None`, `LANGSMITH_PROJECT: str = "craftipy"`, `GROQ_MODEL: str = "llama-3.3-70b-versatile"`, `DAILY_GENERATION_LIMIT: int = 20`, `MAX_UPLOAD_BYTES: int = 256_000`
+  - Optional fields with defaults: `NEON_DATABASE_URL`, `NVIDIA_API_KEY`, `LANGCHAIN_API_KEY`, `LANGCHAIN_PROJECT: str = "craftipy"`, `LANGCHAIN_ENDPOINT: str = "https://api.smith.langchain.com"`, `LANGCHAIN_TRACING_V2: str = "true"`, `GROQ_MODEL: str = "openai/gpt-oss-120b"`, `NVIDIA_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"`
 - [x] Implement `@lru_cache(maxsize=1) def get_settings() -> Settings`
 - [x] Implement `@lru_cache(maxsize=1) def get_groq_client() -> ChatGroq` (configured with `streaming=True`, `temperature=0.2`, `api_key=settings.GROQ_API_KEY`)
 - [x] **Edge Cases:**
   - Fail fast on startup if required keys are missing or empty.
-  - Ensure `LANGSMITH_TRACING=true` is only enabled if `LANGSMITH_API_KEY` is non-empty so local dev without LangSmith does not crash.
+  - Ensure `LANGCHAIN_TRACING_V2` is only enabled if `LANGCHAIN_API_KEY` is non-empty so local dev without LangSmith does not crash.
 
 ### Phase 0 Verification
 - [x] Run `python -c "from src.core.config import get_settings; print(get_settings().GROQ_MODEL)"` and confirm clean load from `.env`.
