@@ -47,5 +47,6 @@ def get_groq_client() -> ChatGroq:
     return ChatGroq(
         streaming=True,
         temperature=0.2,
+        model=settings.GROQ_MODEL,
         api_key=settings.GROQ_API_KEY,
     )

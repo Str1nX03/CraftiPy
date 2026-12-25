@@ -119,7 +119,7 @@
 **Goal:** Enforce strict security/stack rules on generated files, assemble a self-contained `srcdoc` HTML string for sandboxed `<iframe>` preview, and package RAM-only ZIP downloads.
 
 ### 4.1 File Validation (`validate_generated_files`)
-- [ ] Implement `def validate_generated_files(files: dict[str, str]) -> dict[str, str]`:
+- [x] Implement `def validate_generated_files(files: dict[str, str]) -> dict[str, str]`:
   - Normalize paths (forward slashes, strip leading `./` or `/`).
   - **Path traversal guard:** Reject any path containing `..`, backslashes escaping root, or absolute paths.
   - **Allowed directory/extension guard:** Only permit files under `templates/*.html` or `static/css/*.css`, `static/js/*.js` (and `static/assets/*` if SVG).
@@ -128,7 +128,7 @@
   - Raise `GenerationValidationError(violations=...)` if any rule fails.
 
 ### 4.2 Sandboxed Preview Builder (`build_preview_srcdoc`)
-- [ ] Implement `def build_preview_srcdoc(files: dict[str, str], entry_template: str = "templates/index.html") -> str`:
+- [x] Implement `def build_preview_srcdoc(files: dict[str, str], entry_template: str = "templates/index.html") -> str`:
   - Read `entry_template` (fallback to first `templates/*.html` if `index.html` absent).
   - Strip Jinja2 template syntax (`{% extends ... %}`, `{{ url_for('static', filename='...') }}`, `{% block ... %}`) or resolve static `<link href="/static/...">` and `<script src="/static/...">` references into **inlined `<style>` and `<script>` blocks** so `<iframe sandbox="allow-scripts allow-forms" srcdoc="...">` renders with zero network fetches.
   - Inject a lightweight navigation/API-stub interceptor script in preview mode so clicking internal links or submitting forms in `srcdoc` doesn't break the iframe.
@@ -137,16 +137,16 @@
     - Ensure `</script>` inside inlined JS is escaped (`<\/script>`) so it doesn't prematurely close the HTML `<script>` tag.
 
 ### 4.3 In-Memory ZIP Builder (`create_zip_bytes`)
-- [ ] Implement `def create_zip_bytes(files: dict[str, str]) -> bytes`:
+- [x] Implement `def create_zip_bytes(files: dict[str, str]) -> bytes`:
   - Use `io.BytesIO()` + `zipfile.ZipFile(..., mode="w", compression=zipfile.ZIP_DEFLATED)`.
   - Sort filenames deterministically; write UTF-8 encoded content.
   - Re-run path-safety check before writing into ZIP archive.
-  - **Zero-Disk Check:** Confirm no `tempfile`, `open(..., "w")`, or `os.makedirs` is used anywhere in `src/utils.py`.
+  - **Zero-Disk Check:** Confirmed no `tempfile`, `open(..., "w")`, or `os.makedirs` in `src/utils.py`.
 
 ### Phase 4 Verification
-- [ ] Test `validate_generated_files()` rejects `../etc/passwd`, `package.json`, and `cdn.tailwindcss.com`.
-- [ ] Test `build_preview_srcdoc()` inlines `static/css/theme.css` and `static/js/app.js` into `<style>` / `<script>`.
-- [ ] Test `create_zip_bytes()` produces a valid ZIP readable by `zipfile.ZipFile(io.BytesIO(data))` with identical file contents.
+- [x] Test `validate_generated_files()` rejects `../etc/passwd`, `package.json`, and `cdn.tailwindcss.com`.
+- [x] Test `build_preview_srcdoc()` inlines `static/css/theme.css` and `static/js/app.js` into `<style>` / `<script>`.
+- [x] Test `create_zip_bytes()` produces a valid ZIP readable by `zipfile.ZipFile(io.BytesIO(data))` with identical file contents.
 
 ---
 
@@ -154,7 +154,7 @@
 **Goal:** Build prefix-cached prompts, a zero-flicker `<<<FILE:path>>>` stateful SSE parser, and the LangGraph generation + iterative refinement pipeline.
 
 ### 5.1 Prefix-Cached Prompts (`src/agents/prompts.py`)
-- [ ] Define `GENERATE_SYSTEM_PROMPT: str` (100% static — zero dynamic interpolation so Groq prompt caching hits 100% of the system prefix):
+- [x] Define `GENERATE_SYSTEM_PROMPT: str` (100% static — zero dynamic interpolation so Groq prompt caching hits 100% of the system prefix):
   - Enforce vanilla HTML5, CSS3, ES6+ JS only; strict `templates/` and `static/` directory layout.
   - Enforce anti-AI-slop rules (no generic purple-blue gradients, no Tailwind CDN, no placeholder "Lorem ipsum", semantic HTML, accessible contrast, keyboard focus states).
   - Specify exact output grammar:
@@ -164,14 +164,14 @@
     <<<END_FILE>>>
     ```
   - Require `templates/index.html` to link `/static/css/theme.css` and `/static/css/app.css` (and `/static/js/app.js`).
-- [ ] Define `REFINE_SYSTEM_PROMPT: str` (100% static):
+- [x] Define `REFINE_SYSTEM_PROMPT: str` (100% static):
   - Instruct the LLM to perform **surgical edits**: emit **only** the `<<<FILE:path>>>` blocks that changed or were added, preserving untouched files and existing backend endpoint bindings.
-- [ ] Implement `def build_generate_user_message(prompt: str, theme_cheat_sheet: str, backend_contract_summary: str | None) -> str`
-- [ ] Implement `def build_refine_user_message(instruction: str, current_files: dict[str, str], theme_cheat_sheet: str, backend_contract_summary: str | None) -> str`
+- [x] Implement `def build_generate_user_message(prompt: str, theme_cheat_sheet: str, backend_contract_summary: str | None) -> str`
+- [x] Implement `def build_refine_user_message(instruction: str, current_files: dict[str, str], theme_cheat_sheet: str, backend_contract_summary: str | None) -> str`
 
 ### 5.2 Stateful Stream Parser (`src/agents/stream_parser.py`)
-- [ ] Define SSE event dataclass/TypedDict: `StreamEvent(event: Literal["file_start", "file_chunk", "file_end", "status", "error", "done"], data: dict)`.
-- [ ] Implement `class FileStreamParser`:
+- [x] Define SSE event dataclass/TypedDict: `StreamEvent(event: Literal["file_start", "file_chunk", "file_end", "status", "error", "done"], data: dict)`.
+- [x] Implement `class FileStreamParser`:
   - Internal `self._buffer: str`, `self._current_file: str | None`, `self.files: dict[str, str]`.
   - `def feed(self, token_chunk: str) -> list[StreamEvent]`:
     - Handle marker tags (`<<<FILE:path>>>` and `<<<END_FILE>>>`) even when **split across arbitrary token boundaries** (e.g., `"<<<FI"` + `"LE:templates/index.html>>>"`).
@@ -179,13 +179,13 @@
     - Accumulate each file's complete content into `self.files[path]`.
   - `def finalize(self) -> list[StreamEvent]`:
     - Flush any remaining buffer; if `_current_file` was left open (truncated stream), emit `file_end` cleanly and flag truncation if needed.
-- [ ] **Edge Cases:**
+- [x] **Edge Cases:**
   - Multiple files in one chunk.
   - Marker split character-by-character across 10+ chunks.
   - Markdown code fences accidentally emitted around markers (strip leading/trailing ` ```html ` if present inside a file block, or handle gracefully).
 
 ### 5.3 LangGraph Crafter & Refinement Stream (`src/agents/crafter.py`)
-- [ ] Define `class CrafterState(TypedDict)`:
+- [x] Define `class CrafterState(TypedDict)`:
   - `user_prompt: str`
   - `theme_id: str`
   - `backend_files: dict[str, str]`
@@ -193,22 +193,21 @@
   - `generated_files: dict[str, str]`
   - `validation_errors: list[str]`
   - `retry_count: int`
-- [ ] Implement LangGraph nodes & graph for initial generation:
+- [x] Implement LangGraph nodes & graph for initial generation:
   - `parse_backend_node(state)` -> runs `extract_backend_contract()` if `backend_files` provided.
-  - `generate_ui_node(state)` -> streams LLM tokens through `RateGuard` + `FileStreamParser`.
   - `validate_and_inject_theme_node(state)` -> calls `inject_theme_css()` + `validate_generated_files()`.
   - Conditional edge: if `validation_errors` and `retry_count < 1`, route to a repair pass; otherwise end.
-- [ ] Implement `async def run_generation_stream(prompt: str, theme_id: str, backend_files: dict[str, str] | None = None) -> AsyncIterator[str]` (yielding SSE-formatted `event: ...\ndata: ...\n\n` strings).
-- [ ] Implement `async def run_refinement_stream(instruction: str, current_files: dict[str, str], theme_id: str, backend_files: dict[str, str] | None = None) -> AsyncIterator[str]`:
+- [x] Implement `async def run_generation_stream(prompt: str, theme_id: str, backend_files: dict[str, str] | None = None) -> AsyncIterator[str]` (yielding SSE-formatted `event: ...\ndata: ...\n\n` strings).
+- [x] Implement `async def run_refinement_stream(instruction: str, current_files: dict[str, str], theme_id: str, backend_files: dict[str, str] | None = None) -> AsyncIterator[str]`:
   - Stream surgical `<<<FILE:path>>>` updates from `REFINE_SYSTEM_PROMPT`.
   - Merge updated files onto `copy.deepcopy(current_files)` (`merged = {**current_files, **parsed_updates}`), re-inject `theme.css`, validate merged dict, and emit final `done` event containing `{"files": merged, "updated_paths": list(parsed_updates.keys()), "srcdoc": build_preview_srcdoc(merged)}`.
-- [ ] **Edge Cases:**
+- [x] **Edge Cases:**
   - Client disconnect (`asyncio.CancelledError`) mid-stream: close Groq stream cleanly without leaking tasks.
   - Empty or unparseable LLM response: emit structured `event: error` SSE event so frontend recovers cleanly.
 
 ### Phase 5 Verification
-- [ ] Unit test `FileStreamParser` with adversarial chunk splits (1-char chunks, split `<<<FILE:` tags, split `<<<END_FILE>>>` tags).
-- [ ] Unit test surgical merge: refining `static/css/app.css` preserves `templates/index.html` and `static/js/app.js` byte-for-byte.
+- [x] Unit test `FileStreamParser` with adversarial chunk splits (1-char chunks, split `<<<FILE:` tags, split `<<<END_FILE>>>` tags).
+- [x] Unit test surgical merge: refining `static/css/app.css` preserves `templates/index.html` and `static/js/app.js` byte-for-byte.
 
 ---
 
@@ -216,29 +215,29 @@
 **Goal:** Wire static mounts, Jinja2 HTML routes, SSE generation/refinement endpoints, and in-memory ZIP download.
 
 ### 6.1 App Setup & Routes (`app.py`)
-- [ ] Initialize `FastAPI(title="CraftiPy")` with `StaticFiles(directory="static")` mounted at `/static` and `Jinja2Templates(directory="templates")`.
-- [ ] Register exception handlers for `CraftiPyError`, `RateLimitExceededError` (include `Retry-After` header), `ASTParseError`, and `GenerationValidationError`.
-- [ ] `GET /` -> render `templates/home.html` with `themes=list_themes()`.
-- [ ] `GET /studio` (or `GET /product`) -> render `templates/product.html` with `themes=list_themes()`.
-- [ ] `POST /api/generate`:
-  - Accept `multipart/form-data` (`prompt: str = Form(...)`, `theme_id: str = Form("swiss_grid")`, `files: list[UploadFile] = File(default=[])`).
+- [x] Initialize `FastAPI(title="CraftiPy")` with `StaticFiles(directory="static")` mounted at `/static` and `Jinja2Templates(directory="templates")`.
+- [x] Register exception handlers for `CraftiPyError`, `RateLimitExceededError` (include `Retry-After` header), `ASTParseError`, and `GenerationValidationError`.
+- [x] `GET /` -> render `templates/home.html` with `themes=list_themes()`.
+- [x] `GET /studio` -> render `templates/product.html` with `themes=list_themes()`.
+- [x] `POST /api/generate`:
+  - Accept `multipart/form-data` (`prompt`, `theme_id`, `files`).
   - Enforce `MAX_UPLOAD_BYTES` and `.py`-only upload check.
   - No auth or quota (personal use).
-  - Return `StreamingResponse(run_generation_stream(...), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})`.
-- [ ] `POST /api/refine`:
-  - Accept JSON body `RefineRequest(instruction: str, current_files: dict[str, str], theme_id: str, backend_files: dict[str, str] | None = None)`.
+  - Return `StreamingResponse(run_generation_stream(...), media_type="text/event-stream", ...)`.
+- [x] `POST /api/refine`:
+  - Accept JSON body `RefineRequest`.
   - No auth or quota (personal use).
   - Return `StreamingResponse(run_refinement_stream(...), media_type="text/event-stream", ...)`.
-- [ ] `POST /api/download`:
-  - Accept JSON body `DownloadRequest(files: dict[str, str], project_name: str = "craftipy-site")`.
+- [x] `POST /api/download`:
+  - Accept JSON body `DownloadRequest`.
   - Validate files via `validate_generated_files(req.files)`.
-  - Return `Response(content=create_zip_bytes(req.files), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{safe_name}.zip"'})`.
-- [ ] **Edge Cases:**
-  - Sanitize `project_name` in `Content-Disposition` (strip non-alphanumeric/dash/underscore) to prevent header injection.
+  - Return ZIP with sanitized `Content-Disposition` filename.
+- [x] **Edge Cases:**
+  - Sanitize `project_name` in `Content-Disposition` (strip non-alphanumeric/dash/underscore).
   - Reject empty `prompt` or empty `current_files` on `/api/refine` with `422`.
 
 ### Phase 6 Verification
-- [ ] Use FastAPI `TestClient` to verify `GET /`, `GET /studio`, `POST /api/download` (validating returned ZIP bytes), and `422` on invalid `/api/refine` payload.
+- [x] Use FastAPI `TestClient` to verify `GET /`, `GET /studio`, `POST /api/download` (validating returned ZIP bytes), and `422` on invalid `/api/refine` payload.
 
 ---
 

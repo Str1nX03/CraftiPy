@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CraftiPy — AI Frontend Architect</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h1>CraftiPy</h1>
+    <p>The agentic AI frontend architect for Python — with or without a backend.</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>Get Started</h2>
+      <p><a href="/studio">Open Studio &rarr;</a></p>
+    </section>
+
+    <section>
+      <h2>Themes</h2>
+      <div id="theme-list">
+        {% for theme in themes %}
+        <div class="theme-card">
+          <h3>{{ theme.name }}</h3>
+          <p>{{ theme.description }}</p>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+  </main>
+</body>
+</html>

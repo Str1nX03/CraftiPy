@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CraftiPy Studio</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header>
+    <h1>CraftiPy Studio</h1>
+    <p><a href="/">&larr; Back to Home</a></p>
+  </header>
+
+  <main>
+    <div id="studio">
+      <h2>Generate UI</h2>
+      <form id="generate-form">
+        <label>Prompt:</label>
+        <textarea id="prompt" name="prompt" required></textarea>
+        <label>Theme:</label>
+        <select id="theme" name="theme">
+          {% for theme in themes %}
+          <option value="{{ theme.id }}">{{ theme.name }}</option>
+          {% endfor %}
+        </select>
+        <label>Backend .py files (optional):</label>
+        <input type="file" id="backend-files" name="backend_files" multiple accept=".py">
+        <button type="submit">Generate UI</button>
+      </form>
+
+      <div id="preview" style="margin-top: 2rem;">
+        <h3>Preview</h3>
+        <iframe id="preview-frame" srcdoc="<html><body>Generate something first</body></html>" style="width:100%;height:500px;border:1px solid #ccc;"></iframe>
+      </div>
+    </div>
+  </main>
+  <script src="/static/js/studio.js"></script>
+</body>
+</html>
