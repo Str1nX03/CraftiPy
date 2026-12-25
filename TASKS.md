@@ -256,7 +256,8 @@
 - [x] Implement `static/js/studio.js`:
   - `window.craftFiles = {}` and `window.craftHistory = []` (max 15 snapshots).
   - `fetch()` + `ReadableStream` SSE parser consuming `file_start`, `file_chunk`, `file_end`, `status`, `error`, `done`.
-  - Live-update file tree and code viewer as chunks arrive; update `iframe.srcdoc` on `done`.
+  - **Live coding during generation:** on `file_start`, switch to code mode and show the file being written; on `file_chunk`, live-update the code view as tokens stream in.
+  - **Auto-preview on done:** when generation finishes, switch from code mode to preview mode and render the final `iframe.srcdoc`.
   - `undoLastRefinement()` (Cmd+Z) and `downloadZip()`.
   - NVIDIA provider fallback status messages.
 - [x] Edge Cases:

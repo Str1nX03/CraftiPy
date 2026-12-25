@@ -486,12 +486,21 @@
           case "file_start":
             window.craftFiles[data.path] = "";
             renderFileTree();
+            // Switch to code mode so the user sees live coding as it happens
+            showCode(data.path);
             break;
 
           case "file_chunk":
             if (data.path !== undefined) {
               window.craftFiles[data.path] =
                 (window.craftFiles[data.path] || "") + data.chunk;
+              // Live-update the code view if this is the file currently on screen
+              if (
+                activeTab === "code" &&
+                el.codePath.dataset.path === data.path
+              ) {
+                el.codeContent.textContent = window.craftFiles[data.path];
+              }
             }
             break;
 
@@ -516,11 +525,13 @@
 
           case "done":
             window.craftFiles = data.files || {};
+            // Auto-switch to preview mode when generation is complete
+            showPreview();
             updatePreview(window.craftFiles);
             renderFileTree();
             el.downloadBtn.disabled = false;
             showStatus(
-              "Generation complete",
+              "Generation complete — preview ready",
               "info",
               3000
             );
