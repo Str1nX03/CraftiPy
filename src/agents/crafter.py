@@ -118,9 +118,10 @@ async def _stream_llm_tokens(
 
     Tries the primary provider (NVIDIA Nemotron) first. If it fails with a
     non-cancelled error, transparently retries with Groq so generation never
-    silently dies. Events already yielded from the primary provider stand
-    (partial render), but the fallback regenerates the full file set.
+    silently dies.
     """
+    import asyncio
+
     primary_client, primary_provider = get_llm_client()
 
     messages = [
@@ -128,20 +129,34 @@ async def _stream_llm_tokens(
         HumanMessage(content=user_message),
     ]
 
-    async def _run(client: BaseChatModel, provider: str):
+    async def _run_with_timeout(
+        client: BaseChatModel, provider: str, timeout_s: float = 120.0
+    ):
+        """Run the client stream with a hard timeout."""
         try:
-            async for chunk in client.astream(messages):
-                token = chunk.content or ""
-                if not token:
-                    continue
+            async with asyncio.timeout(timeout_s):
+                async for chunk in client.astream(messages):
+                    token = chunk.content or ""
+                    if not token:
+                        continue
 
-                chunk_tokens = estimate_tokens(token)
-                if chunk_tokens > 0:
-                    await rate_guard.preflight_check(chunk_tokens)
+                    chunk_tokens = estimate_tokens(token)
+                    if chunk_tokens > 0:
+                        await rate_guard.preflight_check(chunk_tokens)
 
-                new_events = parser.feed(token)
-                for ev in new_events:
-                    yield ev
+                    new_events = parser.feed(token)
+                    for ev in new_events:
+                        yield ev
+        except asyncio.TimeoutError:
+            yield StreamEvent(
+                event="error",
+                data={
+                    "message": f"{provider} timed out after {timeout_s}s",
+                    "code": "timeout",
+                    "provider": provider,
+                },
+            )
+            return
         except asyncio.CancelledError:
             yield StreamEvent(
                 event="error",
@@ -161,7 +176,7 @@ async def _stream_llm_tokens(
 
     # ---- Try primary provider ----
     primary_error: Optional[StreamEvent] = None
-    async for ev in _run(primary_client, primary_provider):
+    async for ev in _run_with_timeout(primary_client, primary_provider):
         if (
             ev.event == "error"
             and ev.data.get("code") != "client_disconnect"
@@ -186,7 +201,7 @@ async def _stream_llm_tokens(
         )
 
         fallback_client, fallback_provider = get_llm_client_fresh()
-        async for ev in _run(fallback_client, fallback_provider):
+        async for ev in _run_with_timeout(fallback_client, fallback_provider):
             yield ev
 
 

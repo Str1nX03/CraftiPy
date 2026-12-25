@@ -455,12 +455,17 @@
 
     abortController = new AbortController();
 
+    // Fetch timeout: abort if the server doesn't respond within 15s
+    const fetchTimeout = setTimeout(() => abortController.abort(), 15000);
+
     try {
       const res = await fetch("/api/generate", {
         method: "POST",
         body: formData,
         signal: abortController.signal,
       });
+
+      clearTimeout(fetchTimeout);
 
       if (!res.ok) {
         if (res.status === 429) {
@@ -485,6 +490,7 @@
         if (done) break;
 
         const { event, data } = value;
+        console.log("[CraftiPy SSE]", event, data);
 
         switch (event) {
           case "file_start":
@@ -544,8 +550,9 @@
         }
       }
     } catch (err) {
+      clearTimeout(fetchTimeout);
       if (err.name === "AbortError") {
-        showStatus("Generation stopped", "info", 3000);
+        showStatus("Request timed out — server took too long to respond", "error", 5000);
       } else {
         showStatus("Generation error: " + err.message, "error");
       }
@@ -598,6 +605,9 @@
 
     abortController = new AbortController();
 
+    // Fetch timeout: abort if the server doesn't respond within 15s
+    const fetchTimeout = setTimeout(() => abortController.abort(), 15000);
+
     try {
       const res = await fetch("/api/refine", {
         method: "POST",
@@ -605,6 +615,8 @@
         body: JSON.stringify(body),
         signal: abortController.signal,
       });
+
+      clearTimeout(fetchTimeout);
 
       if (!res.ok) {
         if (res.status === 429) {
@@ -629,6 +641,7 @@
         if (done) break;
 
         const { event, data } = value;
+        console.log("[CraftiPy SSE]", event, data);
 
         switch (event) {
           case "file_start":
@@ -672,8 +685,9 @@
         }
       }
     } catch (err) {
+      clearTimeout(fetchTimeout);
       if (err.name === "AbortError") {
-        showStatus("Refinement stopped", "info", 3000);
+        showStatus("Request timed out — server took too long to respond", "error", 5000);
       } else {
         showStatus("Refinement error: " + err.message, "error");
       }
