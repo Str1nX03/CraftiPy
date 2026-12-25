@@ -7,34 +7,110 @@
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-  <header>
-    <h1>CraftiPy Studio</h1>
-    <p><a href="/">&larr; Back to Home</a></p>
+  <header class="studio-header">
+    <div class="container studio-header-inner">
+      <div class="brand">
+        <span class="brand-mark">C</span>
+        <span class="brand-name">Crafti<span>Py</span> Studio</span>
+      </div>
+      <a href="/" class="btn btn-ghost">&larr; Back to Home</a>
+    </div>
   </header>
 
-  <main>
-    <div id="studio">
-      <h2>Generate UI</h2>
-      <form id="generate-form">
-        <label>Prompt:</label>
-        <textarea id="prompt" name="prompt" required></textarea>
-        <label>Theme:</label>
-        <select id="theme" name="theme">
-          {% for theme in themes %}
-          <option value="{{ theme.id }}">{{ theme.name }}</option>
-          {% endfor %}
+  <div class="studio-container" id="studio-container">
+    <!-- Left Pane: Controls -->
+    <aside class="studio-pane studio-pane-left" id="studio-pane-left">
+      <div class="pane-header">
+        <h2>Generate UI</h2>
+      </div>
+
+      <form id="generate-form" class="control-card">
+        <label class="field-label">Prompt</label>
+        <textarea id="prompt-input" name="prompt" rows="6" placeholder="Describe the UI you want to build…" required></textarea>
+
+        <label class="field-label">Theme</label>
+        <select id="theme-select" name="theme_id">
+          <option value="editorial_serif">Editorial Serif</option>
+          <option value="swiss_grid" selected>Swiss Grid</option>
+          <option value="tactile_brutalist">Tactile Brutalist</option>
+          <option value="density_console">Density Console</option>
         </select>
-        <label>Backend .py files (optional):</label>
-        <input type="file" id="backend-files" name="backend_files" multiple accept=".py">
-        <button type="submit">Generate UI</button>
+
+        <label class="field-label">Backend .py Files (optional)</label>
+        <div class="file-drop" id="file-drop">
+          <input type="file" id="file-input" name="files" multiple accept=".py" class="file-input-hidden">
+          <div class="drop-label">
+            <span class="drop-icon">&#9166;</span>
+            <span>Drag &amp; drop .py files here, or click to browse</span>
+          </div>
+          <div id="file-list" class="file-list"></div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" id="generate-btn" class="btn btn-primary btn-large">Generate UI</button>
+          <button type="button" id="stop-btn" class="btn btn-danger" style="display:none;">Stop</button>
+        </div>
       </form>
 
-      <div id="preview" style="margin-top: 2rem;">
-        <h3>Preview</h3>
-        <iframe id="preview-frame" srcdoc="<html><body>Generate something first</body></html>" style="width:100%;height:500px;border:1px solid #ccc;"></iframe>
+      <div class="control-card refine-card">
+        <div class="pane-header">
+          <h2>Refine</h2>
+        </div>
+        <label class="field-label">Refinement Instruction</label>
+        <form id="refine-form">
+          <textarea id="refine-input" name="instruction" rows="3" placeholder="e.g. Make the buttons larger, change the accent color to blue…"></textarea>
+          <div class="form-actions refine-actions">
+            <button type="submit" id="refine-btn" class="btn btn-primary">Refine UI</button>
+            <button type="button" id="undo-btn" class="btn btn-outline">Undo (&lt;span id="undo-count"&gt;0&lt;/span&gt;)</button>
+          </div>
+        </form>
       </div>
+
+      <div id="status-banner" class="status-banner" style="display:none;"></div>
+    </aside>
+
+    <!-- Right Pane: Preview -->
+    <aside class="studio-pane studio-pane-right" id="studio-pane-right">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button type="button" id="tab-preview" class="toolbar-btn active" data-tab="preview">Preview</button>
+          <button type="button" id="tab-code" class="toolbar-btn" data-tab="code">Code</button>
+        </div>
+        <div class="toolbar-group">
+          <span class="stream-status" id="stream-status">Idle</span>
+          <button type="button" id="download-btn" class="btn btn-outline" disabled>Download .zip</button>
+        </div>
+      </div>
+
+      <div class="preview-wrapper">
+        <div id="preview-viewport">
+          <iframe id="preview-frame" sandbox="allow-scripts allow-forms" srcdoc="&lt;html&gt;&lt;body&gt;&lt;h1&gt;Preview&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
+        </div>
+        <div id="code-view" class="code-view hidden">
+          <div class="code-toolbar">
+            <span id="code-path" class="code-path">templates/index.html</span>
+            <button type="button" id="copy-code-btn" class="btn btn-ghost btn-small">Copy</button>
+          </div>
+          <pre id="code-content"><code></code></pre>
+        </div>
+      </div>
+
+      <div class="file-tree">
+        <div class="file-tree-header">
+          <h3>Files</h3>
+        </div>
+        <div id="file-tree-content" class="file-tree-content"></div>
+      </div>
+    </aside>
+  </div>
+
+  <template id="file-node-template">
+    <div class="file-node" data-path="">
+      <span class="file-icon">&#x1F4C4;</span>
+      <span class="file-name"></span>
     </div>
-  </main>
+  </template>
+
   <script src="/static/js/studio.js"></script>
 </body>
 </html>

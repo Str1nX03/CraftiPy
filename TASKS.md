@@ -245,28 +245,26 @@
 **Goal:** Build CraftiPy's own anti-AI-slop landing page and split-pane Studio UI with live SSE streaming, undo history, refinement loop, and RAM-only ZIP export.
 
 ### 7.1 Landing Page (`templates/home.html`) & Styles (`static/css/style.css`, `static/js/animation.js`)
-- [ ] Build `templates/home.html`: hero section, architectural zero-disk explanation, interactive showcase of the 4 anti-slop themes, CTA linking to `/studio`.
-- [ ] Style `static/css/style.css` with CraftiPy's own high-craft editorial/swiss aesthetic (responsive split-pane layout, accessible contrast, custom scrollbars, clean code viewer).
-- [ ] Implement `static/js/animation.js` for subtle entrance/scroll reveals and theme preview transitions (respecting `prefers-reduced-motion`).
+- [x] Build `templates/home.html`: hero section, architectural zero-disk explanation, interactive showcase of the 4 anti-slop themes, CTA linking to `/studio`.
+- [x] Style `static/css/style.css` with CraftiPy's own high-craft editorial/swiss aesthetic (responsive split-pane layout, accessible contrast, custom scrollbars, clean code viewer).
+- [x] Implement `static/js/animation.js` for subtle entrance/scroll reveals and theme preview transitions (respecting `prefers-reduced-motion`).
 
 ### 7.2 Studio UI (`templates/product.html`) & Client State (`static/js/studio.js`)
-- [ ] Build `templates/product.html` split-pane workspace:
-  - **Left Pane:** Prompt textarea, `.py` multi-file drag-and-drop/uploader (showing uploaded filenames + sizes), 4-theme selector, "Generate UI" button, and post-generation **Refinement** input bar ("Refine current UI...").
-  - **Right Pane:** Toolbar (`Preview` / `Code` tabs, `Undo` button with step count, `Download .zip` button, live streaming status badge), `<iframe id="preview-frame" sandbox="allow-scripts allow-forms">`, and file-tree + syntax/code viewer.
-- [ ] Implement `static/js/studio.js`:
-  - `window.craftFiles = {}` (active in-memory `path -> content` map).
-  - `window.craftHistory = []` (undo stack of deep-cloned `craftFiles` snapshots pushed before each refinement).
-  - `fetch()` + `ReadableStream` SSE parser consuming `file_start`, `file_chunk`, `file_end`, `error`, and `done` events from `/api/generate` and `/api/refine`.
-  - Live-update the file tree and code viewer as chunks arrive; update `iframe.srcdoc` on `done`.
-  - Implement `undoLastRefinement()` popping from `window.craftHistory` and re-rendering preview + code tree.
-  - Implement `downloadZip()` posting `window.craftFiles` to `/api/download` and triggering a browser `Blob` download.
-- [ ] **Edge Cases:**
-  - Disable Generate/Refine/Download buttons while an SSE stream is active; provide an `AbortController` "Stop" button.
-  - Handle `429` rate-limit responses by displaying the exact `retry-after` countdown to the user.
-  - Cap `window.craftHistory` (e.g., max 15 snapshots) to prevent unbounded browser memory growth.
+- [x] Build `templates/product.html` split-pane workspace:
+  - Left Pane: Prompt textarea, `.py` multi-file drag-and-drop/uploader (showing uploaded filenames + sizes), 4-theme selector, "Generate UI" button, post-generation Refinement input bar.
+  - Right Pane: Toolbar (Preview/Code tabs, Undo button with step count, Download .zip button, live streaming status badge), iframe preview, file-tree + code viewer.
+- [x] Implement `static/js/studio.js`:
+  - `window.craftFiles = {}` and `window.craftHistory = []`.
+  - `fetch()` + `ReadableStream` SSE parser consuming `file_start`, `file_chunk`, `file_end`, `error`, `done`.
+  - Live-update file tree and code viewer as chunks arrive; update `iframe.srcdoc` on `done`.
+  - `undoLastRefinement()` and `downloadZip()`.
+- [x] Edge Cases:
+  - Disable buttons during SSE; AbortController "Stop" button.
+  - Handle `429` rate-limit with `retry-after` countdown.
+  - Cap `window.craftHistory` at 15 snapshots.
 
 ### Phase 7 Verification
-- [ ] Manual browser check: load `/`, navigate to `/studio`, upload a sample `.py` file, trigger generation, inspect `window.craftFiles`, run a refinement, click `Undo`, and verify downloaded `.zip` opens cleanly.
+- [ ] Manual browser check: load `/`, navigate to `/studio`, upload a sample `.py` file, trigger generation, inspect `window.craftFiles`, run a refinement, click `Undo`, verify downloaded `.zip` opens cleanly.
 
 ---
 

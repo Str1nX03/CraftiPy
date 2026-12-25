@@ -7,28 +7,157 @@
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-  <header>
-    <h1>CraftiPy</h1>
-    <p>The agentic AI frontend architect for Python — with or without a backend.</p>
+  <header class="site-header">
+    <div class="container">
+      <div class="brand">
+        <span class="brand-mark">C</span>
+        <span class="brand-name">Crafti<span>Py</span></span>
+      </div>
+      <a href="/studio" class="btn btn-primary">Open Studio &rarr;</a>
+    </div>
   </header>
 
-  <main>
-    <section>
-      <h2>Get Started</h2>
-      <p><a href="/studio">Open Studio &rarr;</a></p>
-    </section>
-
-    <section>
-      <h2>Themes</h2>
-      <div id="theme-list">
-        {% for theme in themes %}
-        <div class="theme-card">
-          <h3>{{ theme.name }}</h3>
-          <p>{{ theme.description }}</p>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <h1>The agentic AI frontend architect for Python.</h1>
+        <p class="hero-lead">
+          Describe a UI in plain English. Get a complete, production-clean
+          <code>templates/</code> + <code>static/</code> frontend — optionally
+          wired to your real Flask or FastAPI routes, streamed live, previewed
+          instantly, refined surgically, and exported as a <b>.zip</b>.
+          No server disk. No framework bloat. No AI slop.
+        </p>
+        <div class="hero-actions">
+          <a href="/studio" class="btn btn-primary btn-large">Start Building</a>
+          <a href="#how-it-works" class="btn btn-outline">How It Works</a>
         </div>
-        {% endfor %}
       </div>
-    </section>
-  </main>
+      <div class="hero-visual">
+        <div class="preview-card">
+          <div class="preview-frame">
+            <div class="frame-chrome">
+              <div class="frame-dots">
+                <span class="dot dot-red"></span>
+                <span class="dot dot-yellow"></span>
+                <span class="dot dot-green"></span>
+              </div>
+            </div>
+            <iframe id="hero-preview" sandbox="allow-scripts allow-forms" srcdoc="&lt;html&gt;&lt;body&gt;&lt;h1&gt;CraftiPy&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
+          </div>
+          <div class="preview-label">Live sandboxed preview &rarr;</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how-it-works" class="section section-zero-disk">
+    <div class="container">
+      <h2 class="section-title">Zero-Disk Runtime</h2>
+      <p class="section-intro">
+        Generated websites are <b>never</b> written to server disk. Everything
+        lives in RAM and browser memory, from generation to export.
+      </p>
+      <div class="steps">
+        <div class="step reveal">
+          <div class="step-num">1</div>
+          <h3>Describe</h3>
+          <p>Write a prompt, pick a theme, and optionally attach Flask/FastAPI <code>.py</code> files.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">2</div>
+          <h3>Generate</h3>
+          <p>CraftiPy parses your backend, streams the UI token-by-token over SSE, and renders it live in a sandboxed iframe.</p>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">3</div>
+          <h3>Refine &amp; Export</h3>
+          <p>Request targeted changes, undo anytime, then download the project as an in-memory <code>.zip</code>.</p>
+        </div>
+      </div>
+      <div class="zero-disk-note">
+        <strong>Files never touch server disk:</strong> they move from
+        <code>dict[str, str]</code> &rarr; <code>io.BytesIO</code> &rarr; SSE &rarr;
+        <code>window.craftFiles</code> &rarr; <code>&lt;iframe srcdoc&gt;</code> &rarr; browser download.
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-themes">
+    <div class="container">
+      <h2 class="section-title">Four Anti-Slop Design Systems</h2>
+      <p class="section-intro">
+        Opinionated, high-craft CSS themes so generated sites avoid generic
+        Tailwind/gradient slop. Each ships as a ~150-token LLM cheat sheet.
+      </p>
+      <div class="theme-grid" id="theme-grid">
+        <article class="theme-card reveal" data-theme="editorial_serif">
+          <div class="theme-header">
+            <h3>Editorial Serif</h3>
+            <span class="theme-id">editorial_serif</span>
+          </div>
+          <p class="theme-desc">Warm paper, ink serif, hairline rules.</p>
+          <div class="theme-swatch">
+            <span class="swatch" style="background:#FAF8F5"></span>
+            <span class="swatch" style="background:#1A1917"></span>
+            <span class="swatch" style="background:#8A6D3B"></span>
+            <span class="swatch" style="background:#D8D3CB"></span>
+          </div>
+          <p class="theme-best">Best for: landing pages, blogs, portfolios</p>
+        </article>
+        <article class="theme-card reveal" data-theme="swiss_grid">
+          <div class="theme-header">
+            <h3>Swiss Grid</h3>
+            <span class="theme-id">swiss_grid</span>
+          </div>
+          <p class="theme-desc">Monochrome, 12-col grid, vermilion/cobalt accent.</p>
+          <div class="theme-swatch">
+            <span class="swatch" style="background:#FFFFFF"></span>
+            <span class="swatch" style="background:#111111"></span>
+            <span class="swatch" style="background:#C41E3A"></span>
+            <span class="swatch" style="background:#0047AB"></span>
+          </div>
+          <p class="theme-best">Best for: dashboards, structured forms</p>
+        </article>
+        <article class="theme-card reveal" data-theme="tactile_brutalist">
+          <div class="theme-header">
+            <h3>Tactile Brutalist</h3>
+            <span class="theme-id">tactile_brutalist</span>
+          </div>
+          <p class="theme-desc">2px borders, hard shadows, tactile press states.</p>
+          <div class="theme-swatch">
+            <span class="swatch" style="background:#F0F0F0"></span>
+            <span class="swatch" style="background:#FFFFFF"></span>
+            <span class="swatch" style="background:#FF0055"></span>
+            <span class="swatch" style="background:#111111"></span>
+          </div>
+          <p class="theme-best">Best for: developer tools, creative utilities</p>
+        </article>
+        <article class="theme-card reveal" data-theme="density_console">
+          <div class="theme-header">
+            <h3>Density Console</h3>
+            <span class="theme-id">density_console</span>
+          </div>
+          <p class="theme-desc">Dark obsidian IDE surface, semantic status colors.</p>
+          <div class="theme-swatch">
+            <span class="swatch" style="background:#0D1117"></span>
+            <span class="swatch" style="background:#161B22"></span>
+            <span class="swatch" style="background:#58A6FF"></span>
+            <span class="swatch" style="background:#30363D"></span>
+          </div>
+          <p class="theme-best">Best for: admin panels, API explorers</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 CraftiPy. Built with FastAPI &middot; LangGraph &middot; Groq &middot; Neon PostgreSQL.</p>
+      <p class="footer-note">Vanilla HTML, CSS &amp; JavaScript — because good frontends don't need a framework.</p>
+    </div>
+  </footer>
+
+  <script src="/static/js/animation.js"></script>
 </body>
 </html>
