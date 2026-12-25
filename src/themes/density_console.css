@@ -1,0 +1,86 @@
+/*
+ * density_console.css
+ * Dark slate/obsidian IDE-grade surface.
+ * Best for: admin panels, API explorers
+ */
+
+/* CSS Custom Properties */
+:root {
+  --bg-canvas: #0D1117;
+  --bg-surface: #161B22;
+  --text-primary: #C9D1D9;
+  --text-muted: #8B949E;
+  --accent: #58A6FF;
+  --border: #30363D;
+  --border-width: 1px;
+  --font-display: "IBM Plex Mono", "Courier New", monospace;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", sans-serif;
+  --radius: 0.25rem;
+
+  --status-ok: #3FB950;
+  --status-warn: #D29922;
+  --status-err: #F85149;
+}
+
+/* Base */
+html {
+  box-sizing: border-box;
+}
+*, *::before, *::after {
+  box-sizing: inherit;
+}
+body {
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-top: 0;
+}
+h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+h2 { font-size: 1.25rem; margin-bottom: 0.75rem; }
+h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+p { margin: 0 0 1rem 0; }
+a { color: var(--accent); text-decoration: none; }
+
+/* Surfaces */
+.surface {
+  background-color: var(--bg-surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+/* Status indicators */
+.status-ok { color: var(--status-ok); }
+.status-warn { color: var(--status-warn); }
+.status-err { color: var(--status-err); }
+
+/* Buttons */
+.btn {
+  display: inline-block;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: var(--border-width) solid var(--border);
+  padding: 0.5rem 1rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:hover { background-color: var(--border); }
+.btn-accent { background-color: var(--accent); color: #000000; }
+
+/* Monospace metrics */
+.mono { font-family: var(--font-display); }
+
+/* Utilities */
+.border { border: var(--border-width) solid var(--border); }

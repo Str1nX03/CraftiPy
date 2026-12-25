@@ -1,0 +1,103 @@
+/*
+ * swiss_grid.css
+ * High-contrast monochrome + single vermilion/cobalt accent.
+ * Strict 12-column CSS Grid helpers, tabular numerals, zero border-radius.
+ * Best for: dashboards, structured forms
+ */
+
+/* CSS Custom Properties */
+:root {
+  --bg-canvas: #FFFFFF;
+  --bg-surface: #F5F5F5;
+  --text-primary: #111111;
+  --text-muted: #666666;
+  --accent-vermilion: #C41E3A;
+  --accent-cobalt: #0047AB;
+  --accent: #C41E3A;
+  --border: #111111;
+  --border-width: 1px;
+  --font-display: "IBM Plex Mono", "Courier New", monospace;
+  --font-body: "IBM Plex Sans", "Helvetica Neue", sans-serif;
+  --radius: 0;
+}
+
+/* Base */
+html {
+  box-sizing: border-box;
+}
+*, *::before, *::after {
+  box-sizing: inherit;
+}
+body {
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-top: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+h2 { font-size: 1.25rem; margin-bottom: 0.75rem; }
+h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+p { margin: 0 0 1rem 0; }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent); }
+
+/* 12-column CSS Grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1rem;
+}
+.col-1 { grid-column: span 1; }
+.col-2 { grid-column: span 2; }
+.col-3 { grid-column: span 3; }
+.col-4 { grid-column: span 4; }
+.col-5 { grid-column: span 5; }
+.col-6 { grid-column: span 6; }
+.col-7 { grid-column: span 7; }
+.col-8 { grid-column: span 8; }
+.col-9 { grid-column: span 9; }
+.col-10 { grid-column: span 10; }
+.col-11 { grid-column: span 11; }
+.col-12 { grid-column: span 12; }
+
+/* Tabular numerals */
+.tabular-nums {
+  font-feature-settings: "tnum";
+  font-variant-numeric: tabular-nums;
+}
+
+/* Surfaces */
+.surface {
+  background-color: var(--bg-surface);
+  border: var(--border-width) solid var(--border);
+  padding: 1rem;
+}
+
+/* Buttons */
+.btn {
+  display: inline-block;
+  background-color: var(--text-primary);
+  color: #FFFFFF;
+  border: none;
+  padding: 0.5rem 1rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn:hover { background-color: var(--accent); }
+
+/* Utilities */
+.tabular { font-variant-numeric: tabular-nums; }
+.accent { color: var(--accent); }

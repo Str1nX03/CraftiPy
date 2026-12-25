@@ -63,13 +63,13 @@
 **Goal:** Parse uploaded Flask or FastAPI `.py` files using Python's standard-library `ast` module (never `exec`/`eval`) to extract exact routes, HTTP methods, path/query params, and Pydantic/form schemas.
 
 ### 2.1 Data Contracts
-- [ ] Define Pydantic models:
+- [x] Define Pydantic models:
   - `FieldSchema(name: str, type_hint: str, required: bool = True, default: str | None = None)`
   - `EndpointSpec(method: str, path: str, function_name: str, path_params: list[str], query_params: list[FieldSchema], body_schema: list[FieldSchema], response_hint: str | None = None)`
   - `BackendContract(framework: Literal["fastapi", "flask", "unknown"], endpoints: list[EndpointSpec], models: dict[str, list[FieldSchema]])`
 
 ### 2.2 AST Extraction Logic
-- [ ] Implement `def extract_backend_contract(files: dict[str, str]) -> BackendContract`:
+- [x] Implement `def extract_backend_contract(files: dict[str, str]) -> BackendContract`:
   - Parse each `.py` file with `ast.parse(source, filename=path)`.
   - On `SyntaxError`, raise `ASTParseError(filename=path, lineno=e.lineno)`.
   - First pass: collect `class Foo(BaseModel)` definitions and their annotated fields (`ast.AnnAssign`), resolving `Optional[T]`, `list[T]`, `int`, `str`, `bool`, `float`, and default values.
@@ -78,16 +78,16 @@
     - **Flask:** `@app.route(..., methods=[...])`, `@bp.route(...)`, `@app.get(...)` / `@app.post(...)` (Flask 2.0+).
   - Extract path parameters from route strings (both `{id}` and `<int:id>` / `<id>`).
   - Map function parameters to `path_params`, `body_schema` (if type matches a collected `BaseModel`), or `query_params`.
-- [ ] Implement `def format_contract_for_prompt(contract: BackendContract) -> str`:
+- [x] Implement `def format_contract_for_prompt(contract: BackendContract) -> str`:
   - Produce a compact, token-efficient summary (e.g., `POST /api/todos -> body: {title: str, done: bool = false}`) for injection into the LLM user message.
-- [ ] **Edge Cases:**
+- [x] **Edge Cases:**
   - Multi-file uploads (`app.py` + `schemas.py` + `routes.py`): collect `BaseModel` schemas across all files before resolving endpoint signatures.
   - Router prefixes (`APIRouter(prefix="/api")` or `Blueprint("api", __name__, url_prefix="/api")`): detect and prepend prefix when `include_router` / `register_blueprint` is present.
   - Non-Python or empty files: skip non-`.py` files cleanly; reject binary/undecodable payloads with `ASTParseError`.
 
 ### Phase 2 Verification
-- [ ] Pytest against a sample FastAPI file (with `BaseModel`, `GET`, `POST`, path param `{item_id}`) and a sample Flask file (`@app.route("/login", methods=["POST"])`).
-- [ ] Verify `SyntaxError` in uploaded `.py` raises `ASTParseError` with exact `filename` and `lineno`.
+- [x] Pytest against a sample FastAPI file (with `BaseModel`, `GET`, `POST`, path param `{item_id}`) and a sample Flask file (`@app.route("/login", methods=["POST"])`).
+- [x] Verify `SyntaxError` in uploaded `.py` raises `ASTParseError` with exact `filename` and `lineno`.
 
 ---
 
@@ -95,23 +95,23 @@
 **Goal:** Provide four opinionated, high-craft CSS design systems (`editorial_serif`, `swiss_grid`, `tactile_brutalist`, `density_console`) with full CSS files and ~150-token LLM variable cheat sheets so generated sites avoid generic Tailwind/gradient slop.
 
 ### 3.1 Theme CSS Files
-- [ ] **`src/themes/editorial_serif.css`**: Warm paper (`#FAF8F5`), ink (`#1A1917`), serif display + clean sans body typography scale, hairline borders, generous editorial spacing, CSS custom properties (`--bg-canvas`, `--bg-surface`, `--text-primary`, `--text-muted`, `--accent`, `--border-hairline`, `--font-display`, `--font-body`, `--radius`, `--space-*`).
-- [ ] **`src/themes/swiss_grid.css`**: High-contrast monochrome + single vermilion/cobalt accent, strict 12-column CSS Grid helpers, tabular numerals, zero border-radius, crisp 1px rules.
-- [ ] **`src/themes/tactile_brutalist.css`**: Bold 2px solid borders, hard offset shadows (`4px 4px 0 #111`), high-saturation primary accents, monospace metadata badges, tactile `:active` press states.
-- [ ] **`src/themes/density_console.css`**: Dark slate/obsidian IDE-grade surface (`#0D1117`), `1px` subtle borders, compact data-dense padding, monospace metrics, status semantic tokens (`--status-ok`, `--status-warn`, `--status-err`).
+- [x] **`src/themes/editorial_serif.css`**: Warm paper (`#FAF8F5`), ink (`#1A1917`), serif display + clean sans body typography scale, hairline borders, generous editorial spacing, CSS custom properties (`--bg-canvas`, `--bg-surface`, `--text-primary`, `--text-muted`, `--accent`, `--border-hairline`, `--font-display`, `--font-body`, `--radius`, `--space-*`).
+- [x] **`src/themes/swiss_grid.css`**: High-contrast monochrome + single vermilion/cobalt accent, strict 12-column CSS Grid helpers, tabular numerals, zero border-radius, crisp 1px rules.
+- [x] **`src/themes/tactile_brutalist.css`**: Bold 2px solid borders, hard offset shadows (`4px 4px 0 #111`), high-saturation primary accents, monospace metadata badges, tactile `:active` press states.
+- [x] **`src/themes/density_console.css`**: Dark slate/obsidian IDE-grade surface (`#0D1117`), `1px` subtle borders, compact data-dense padding, monospace metrics, status semantic tokens (`--status-ok`, `--status-warn`, `--status-err`).
 
 ### 3.2 Theme Registry (`src/themes/registry.py`)
-- [ ] Define `ThemeSpec(id: str, name: str, description: str, css_filename: str, css_content: str, token_cheat_sheet: str)`.
-- [ ] Load all 4 CSS files once at import/startup via `Path(__file__).parent` (never on per-request hot path).
-- [ ] Author a **~150-token** `token_cheat_sheet` per theme listing exact CSS custom properties, utility classes, and typography rules the LLM must use (without wasting context on full CSS).
-- [ ] Implement:
-  - `def get_theme(theme_id: str) -> ThemeSpec` (raises `KeyError` or falls back to `swiss_grid`? Prefer explicit `ValueError` on invalid ID).
+- [x] Define `ThemeSpec(id: str, name: str, description: str, css_filename: str, css_content: str, token_cheat_sheet: str)`.
+- [x] Load all 4 CSS files once at import/startup via `Path(__file__).parent` (never on per-request hot path).
+- [x] Author a **~150-token** `token_cheat_sheet` per theme listing exact CSS custom properties, utility classes, and typography rules the LLM must use (without wasting context on full CSS).
+- [x] Implement:
+  - `def get_theme(theme_id: str) -> ThemeSpec` (raises `ValueError` on invalid ID).
   - `def list_themes() -> list[dict[str, str]]` (for rendering theme cards in `home.html` and `product.html`).
   - `def inject_theme_css(files: dict[str, str], theme_id: str) -> dict[str, str]`: guarantees `static/css/theme.css` is present in the in-memory `files` dict even if the LLM omitted or tried to override it.
 
 ### Phase 3 Verification
-- [ ] Verify each `token_cheat_sheet` is under ~200 tokens using `estimate_tokens()`.
-- [ ] Verify `get_theme()` returns non-empty CSS and valid custom properties for all 4 theme IDs.
+- [x] Verify each `token_cheat_sheet` is under ~200 tokens using `estimate_tokens()`.
+- [x] Verify `get_theme()` returns non-empty CSS and valid custom properties for all 4 theme IDs.
 
 ---
 
