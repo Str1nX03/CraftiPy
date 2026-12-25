@@ -11,10 +11,9 @@
 ### 0.1 Environment & Repo Hygiene
 - [ ] **`.env.example`**: Document all required environment variables without secrets:
   - `GROQ_API_KEY=`
-  - `DATABASE_URL=`
   - `LANGSMITH_API_KEY=`
   - `LANGSMITH_PROJECT=craftipy`
-  - Optional tuning vars: `GROQ_MODEL=llama-3.3-70b-versatile`, `DAILY_USER_QUOTA=20`
+  - Optional tuning vars: `GROQ_MODEL=llama-3.3-70b-versatile`
 - [ ] **`.gitignore`**: Ignore `.env`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.ipynb_checkpoints/`, and OS artifacts (`.DS_Store`, `Thumbs.db`).
 - [ ] **`requirements.txt`**: Verify pinned/compatible versions for `fastapi`, `uvicorn[standard]`, `jinja2`, `python-multipart`, `langgraph`, `langchain-core`, `langchain-groq`, `langsmith`, `pydantic`, `pydantic-settings`, `python-dotenv`, `psycopg[binary]`, `pytest`.
 
@@ -26,11 +25,10 @@
 
 ### 0.3 Settings & Singleton Clients (`src/core/config.py`)
 - [ ] Implement `class Settings(BaseSettings)` using `pydantic_settings.SettingsConfigDict(env_file=".env", extra="ignore")`:
-  - Required fields: `GROQ_API_KEY`, `DATABASE_URL`
+  - Required fields: `GROQ_API_KEY`
   - Optional fields with defaults: `LANGSMITH_API_KEY: str | None = None`, `LANGSMITH_PROJECT: str = "craftipy"`, `GROQ_MODEL: str = "llama-3.3-70b-versatile"`, `DAILY_GENERATION_LIMIT: int = 20`, `MAX_UPLOAD_BYTES: int = 256_000`
 - [ ] Implement `@lru_cache(maxsize=1) def get_settings() -> Settings`
 - [ ] Implement `@lru_cache(maxsize=1) def get_groq_client() -> ChatGroq` (configured with `streaming=True`, `temperature=0.2`, `api_key=settings.GROQ_API_KEY`)
-- [ ] Implement `@lru_cache(maxsize=1) def get_db_connection()` (using `DATABASE_URL` for Neon PostgreSQL server-side quota verification)
 - [ ] **Edge Cases:**
   - Fail fast on startup if required keys are missing or empty.
   - Ensure `LANGSMITH_TRACING=true` is only enabled if `LANGSMITH_API_KEY` is non-empty so local dev without LangSmith does not crash.
@@ -41,21 +39,10 @@
 
 ---
 
-## Phase 1: Auth, Daily Quota & Groq Rate Guard
-**Goal:** Protect LLM endpoints with Neon PostgreSQL-backed per-user daily quotas, pre-flight token estimation, and reactive 429/header tracking.
+## Phase 1: Groq Rate Guard
+**Goal:** Protect LLM endpoints with pre-flight token estimation, and reactive 429/header tracking. (Auth and daily quota skipped for personal use.)
 
-### 1.1 Neon DB Auth & Quota Dependency (`src/core/auth.py`)
-- [ ] Define `class AuthenticatedUser(BaseModel)` with `user_id: str`, `email: str | None`, `remaining_quota: int`.
-- [ ] Implement `async def get_current_user(authorization: str | None = Header(default=None)) -> AuthenticatedUser`:
-  - Extract `Bearer <token>`, validate the JWT, raise `HTTPException(401)` on missing/expired/invalid JWT.
-- [ ] Implement `async def check_and_increment_quota(user_id: str, action: Literal["generate", "refine"]) -> int`:
-  - Query/upsert daily usage counter in Neon PostgreSQL (keyed by `(user_id, utc_date)`), raise `RateLimitExceededError` if `count >= settings.DAILY_GENERATION_LIMIT`.
-  - Return remaining quota after increment.
-- [ ] **Edge Cases:**
-  - Support an explicit `DEV_BYPASS_AUTH` flag (only when `APP_ENV=development`) or clean mockable dependency override for `pytest` and local UI testing.
-  - Handle Neon PostgreSQL network timeouts gracefully (raise `503 Service Unavailable` rather than leaking stack traces).
-
-### 1.2 Token Estimator & Rate Guard (`src/core/rate_guard.py`)
+### 1.1 Token Estimator & Rate Guard (`src/core/rate_guard.py`)
 - [ ] Implement `def estimate_tokens(text: str) -> int` (conservative heuristic: `max(1, len(text) // 3)` or `ceil(len(text) / 3.5)` to avoid undercounting code/HTML).
 - [ ] Implement `class RateGuard` (thread/async-safe with `asyncio.Lock`):
   - Track `remaining_requests: int | None`, `remaining_tokens: int | None`, `reset_at: float`.
@@ -236,11 +223,11 @@
 - [ ] `POST /api/generate`:
   - Accept `multipart/form-data` (`prompt: str = Form(...)`, `theme_id: str = Form("swiss_grid")`, `files: list[UploadFile] = File(default=[])`).
   - Enforce `MAX_UPLOAD_BYTES` and `.py`-only upload check.
-  - Authenticate & check daily quota via `Depends(get_current_user)` + `check_and_increment_quota(..., "generate")`.
+  - No auth or quota (personal use).
   - Return `StreamingResponse(run_generation_stream(...), media_type="text/event-stream", headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})`.
 - [ ] `POST /api/refine`:
   - Accept JSON body `RefineRequest(instruction: str, current_files: dict[str, str], theme_id: str, backend_files: dict[str, str] | None = None)`.
-  - Authenticate & check daily quota via `Depends(get_current_user)` + `check_and_increment_quota(..., "refine")`.
+  - No auth or quota (personal use).
   - Return `StreamingResponse(run_refinement_stream(...), media_type="text/event-stream", ...)`.
 - [ ] `POST /api/download`:
   - Accept JSON body `DownloadRequest(files: dict[str, str], project_name: str = "craftipy-site")`.
