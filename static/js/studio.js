@@ -715,5 +715,12 @@
   el.stopBtn.style.display = "none";
 
   renderFileTree();
-  showPreview();
+  // Default to code mode — the studio opens ready to write code
+  el.tabPreview.classList.remove("active");
+  el.tabCode.classList.add("active");
+  el.previewViewport.style.display = "none";
+  el.codeView.style.display = "block";
+  el.codePath.textContent = "templates/index.html";
+  el.codePath.dataset.path = "templates/index.html";
+  el.codeContent.textContent = "";
 })();
