@@ -9,33 +9,33 @@
 **Goal:** Establish project hygiene, environment contracts, typed settings, singleton SDK clients, and domain-specific exception hierarchy.
 
 ### 0.1 Environment & Repo Hygiene
-- [ ] **`.env.example`**: Document all required environment variables without secrets:
+- [x] **`.env.example`**: Document all required environment variables without secrets:
   - `GROQ_API_KEY=`
   - `LANGSMITH_API_KEY=`
   - `LANGSMITH_PROJECT=craftipy`
   - Optional tuning vars: `GROQ_MODEL=llama-3.3-70b-versatile`
-- [ ] **`.gitignore`**: Ignore `.env`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.ipynb_checkpoints/`, and OS artifacts (`.DS_Store`, `Thumbs.db`).
-- [ ] **`requirements.txt`**: Verify pinned/compatible versions for `fastapi`, `uvicorn[standard]`, `jinja2`, `python-multipart`, `langgraph`, `langchain-core`, `langchain-groq`, `langsmith`, `pydantic`, `pydantic-settings`, `python-dotenv`, `psycopg[binary]`, `pytest`.
+- [x] **`.gitignore`**: Ignore `.env`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.ipynb_checkpoints/`, and OS artifacts (`.DS_Store`, `Thumbs.db`).
+- [x] **`requirements.txt`**: Verify pinned/compatible versions for `fastapi`, `uvicorn[standard]`, `jinja2`, `python-multipart`, `langgraph`, `langchain-core`, `langchain-groq`, `langsmith`, `pydantic`, `pydantic-settings`, `python-dotenv`, `psycopg[binary]`, `pytest`.
 
 ### 0.2 Domain Exceptions (`src/exception.py`)
-- [ ] Implement base exception `CraftiPyError(Exception)` with `message: str`, `status_code: int`, and `details: dict | None = None`.
-- [ ] Implement `RateLimitExceededError(CraftiPyError)` (HTTP `429`) carrying `retry_after: float` and `limit_type: str` (`"tpm" | "rpm" | "daily_quota"`).
-- [ ] Implement `ASTParseError(CraftiPyError)` (HTTP `422`) carrying `filename: str` and `lineno: int | None`.
-- [ ] Implement `GenerationValidationError(CraftiPyError)` (HTTP `422`) carrying `violations: list[str]` (e.g., forbidden frameworks, path traversal, missing entry HTML).
+- [x] Implement base exception `CraftiPyError(Exception)` with `message: str`, `status_code: int`, and `details: dict | None = None`.
+- [x] Implement `RateLimitExceededError(CraftiPyError)` (HTTP `429`) carrying `retry_after: float` and `limit_type: str` (`"tpm" | "rpm" | "daily_quota"`).
+- [x] Implement `ASTParseError(CraftiPyError)` (HTTP `422`) carrying `filename: str` and `lineno: int | None`.
+- [x] Implement `GenerationValidationError(CraftiPyError)` (HTTP `422`) carrying `violations: list[str]` (e.g., forbidden frameworks, path traversal, missing entry HTML).
 
 ### 0.3 Settings & Singleton Clients (`src/core/config.py`)
-- [ ] Implement `class Settings(BaseSettings)` using `pydantic_settings.SettingsConfigDict(env_file=".env", extra="ignore")`:
+- [x] Implement `class Settings(BaseSettings)` using `pydantic_settings.SettingsConfigDict(env_file=".env", extra="ignore")`:
   - Required fields: `GROQ_API_KEY`
-  - Optional fields with defaults: `LANGSMITH_API_KEY: str | None = None`, `LANGSMITH_PROJECT: str = "craftipy"`, `GROQ_MODEL: str = "llama-3.3-70b-versatile"`, `DAILY_GENERATION_LIMIT: int = 20`, `MAX_UPLOAD_BYTES: int = 256_000`
-- [ ] Implement `@lru_cache(maxsize=1) def get_settings() -> Settings`
-- [ ] Implement `@lru_cache(maxsize=1) def get_groq_client() -> ChatGroq` (configured with `streaming=True`, `temperature=0.2`, `api_key=settings.GROQ_API_KEY`)
-- [ ] **Edge Cases:**
+  - Optional fields with defaults: `NEON_DATABASE_URL`, `NVIDIA_API_KEY`, `LANGCHAIN_API_KEY`, `LANGCHAIN_PROJECT: str = "craftipy"`, `LANGCHAIN_ENDPOINT: str = "https://api.smith.langchain.com"`, `LANGCHAIN_TRACING_V2: str = "true"`, `GROQ_MODEL: str = "openai/gpt-oss-120b"`, `NVIDIA_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"`
+- [x] Implement `@lru_cache(maxsize=1) def get_settings() -> Settings`
+- [x] Implement `@lru_cache(maxsize=1) def get_groq_client() -> ChatGroq` (configured with `streaming=True`, `temperature=0.2`, `api_key=settings.GROQ_API_KEY`)
+- [x] **Edge Cases:**
   - Fail fast on startup if required keys are missing or empty.
-  - Ensure `LANGSMITH_TRACING=true` is only enabled if `LANGSMITH_API_KEY` is non-empty so local dev without LangSmith does not crash.
+  - Ensure `LANGCHAIN_TRACING_V2` is only enabled if `LANGCHAIN_API_KEY` is non-empty so local dev without LangSmith does not crash.
 
 ### Phase 0 Verification
-- [ ] Run `python -c "from src.core.config import get_settings; print(get_settings().GROQ_MODEL)"` and confirm clean load from `.env`.
-- [ ] Confirm `get_settings() is get_settings()` (singleton identity).
+- [x] Run `python -c "from src.core.config import get_settings; print(get_settings().GROQ_MODEL)"` and confirm clean load from `.env`.
+- [x] Confirm `get_settings() is get_settings()` (singleton identity).
 
 ---
 
@@ -43,19 +43,19 @@
 **Goal:** Protect LLM endpoints with pre-flight token estimation, and reactive 429/header tracking. (Auth and daily quota skipped for personal use.)
 
 ### 1.1 Token Estimator & Rate Guard (`src/core/rate_guard.py`)
-- [ ] Implement `def estimate_tokens(text: str) -> int` (conservative heuristic: `max(1, len(text) // 3)` or `ceil(len(text) / 3.5)` to avoid undercounting code/HTML).
-- [ ] Implement `class RateGuard` (thread/async-safe with `asyncio.Lock`):
+- [x] Implement `def estimate_tokens(text: str) -> int` (conservative heuristic: `max(1, len(text) // 3)` or `ceil(len(text) / 3.5)` to avoid undercounting code/HTML).
+- [x] Implement `class RateGuard` (thread/async-safe with `asyncio.Lock`):
   - Track `remaining_requests: int | None`, `remaining_tokens: int | None`, `reset_at: float`.
   - `def update_from_headers(self, headers: Mapping[str, str]) -> None` parsing `x-ratelimit-remaining-requests`, `x-ratelimit-remaining-tokens`, `x-ratelimit-reset-requests`, `x-ratelimit-reset-tokens`.
   - `async def preflight_check(self, estimated_input_tokens: int) -> None`: if `remaining_tokens` is known and `< estimated_input_tokens`, sleep until `reset_at` (if `< 10s`) or raise `RateLimitExceededError(retry_after=...)`.
   - `async def handle_429(self, retry_after_header: str | None) -> float`: parse `retry-after` and enforce jittered backoff or raise `RateLimitExceededError`.
-- [ ] **Edge Cases:**
+- [x] **Edge Cases:**
   - Groq header durations can be formatted like `"1m12.5s"` or `"450ms"` or float seconds — write a dedicated `parse_duration_seconds(val: str) -> float` helper.
   - Never block the FastAPI event loop with `time.sleep()`; always use `await asyncio.sleep()`.
 
 ### Phase 1 Verification
-- [ ] Unit test `parse_duration_seconds()` against `"450ms"`, `"12s"`, `"1m5.2s"`, and `"30"`.
-- [ ] Unit test `RateGuard.preflight_check()` raises `RateLimitExceededError` when `remaining_tokens < estimated_input_tokens` and reset window exceeds threshold.
+- [x] Unit test `parse_duration_seconds()` against `"450ms"`, `"12s"`, `"1m5.2s"`, and `"30"`.
+- [x] Unit test `RateGuard.preflight_check()` raises `RateLimitExceededError` when `remaining_tokens < estimated_input_tokens` and reset window exceeds threshold.
 
 ---
 
