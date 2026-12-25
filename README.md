@@ -9,7 +9,8 @@
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![LangGraph](https://img.shields.io/badge/LangGraph-Agentic-1C3C3C?style=for-the-badge)](https://www.langchain.com/langgraph)
-[![Groq](https://img.shields.io/badge/Groq-Fast%20Inference-F55036?style=for-the-badge)](https://groq.com/)
+[![NVIDIA](https://img.shields.io/badge/NVIDIA-Nemotron%20Primary-76B900?style=for-the-badge&logo=nvidia&logoColor=white)](https://build.nvidia.com/)
+[![Groq](https://img.shields.io/badge/Groq-Fallback-F55036?style=for-the-badge)](https://groq.com/)
 [![Neon](https://img.shields.io/badge/Neon-PostgreSQL-08063D?style=for-the-badge&logo=neon&logoColor=white)](https://neon.tech/)
 ![Vanilla JS](https://img.shields.io/badge/Vanilla-HTML%20%7C%20CSS%20%7C%20JS-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 
@@ -55,13 +56,14 @@ Files never touch server disk: they move from `dict[str, str]` → `io.BytesIO` 
 
 | | Feature | What it does |
 | :---: | :--- | :--- |
-| ⚡ | **Zero-flicker SSE streaming** | A stateful parser handles `<<<FILE:path>>>` markers even when split across token boundaries, emitting clean `file_start` / `file_chunk` / `file_end` / `done` events. |
+| ⚡ | **Live code + thinking stream** | A stateful parser handles `<<<FILE:path>>>` markers even when split across token boundaries. The Studio stays in Code mode, shows reasoning/live status in the code panel, streams code as it is written, then auto-switches to Preview on `done`. |
+| 🧩 | **Always HTML + CSS + JS** | Prompts require `templates/index.html`, `static/css/app.css`, and a substantive `static/js/app.js` with real interactions/animations. If the model omits the JS, the crafter runs a follow-up pass and falls back to built-in vanilla interactions if needed. |
 | 🔍 | **AST-first backend wiring** | Extracts routes, HTTP methods, params, and Pydantic schemas from **FastAPI** and **Flask** — safely, across multiple files. |
-| 🛡️ | **Sandboxed live preview** | Inlines static assets and Jinja2 `url_for(...)` references into a self-contained `srcdoc` with zero network calls. |
+| 🛡️ | **Sandboxed live preview** | Inlines static assets and Jinja2 `url_for(...)` references into a self-contained `srcdoc` with zero network calls, filling the full preview pane. |
 | 🔁 | **Refinement + undo** | Edits emit only changed files, merge onto the current checkpoint, and push snapshots to `window.craftHistory`. |
 | 🎨 | **Anti-slop design system** | Four themes, each injected as a ~150-token cheat sheet while the full stylesheet ships in the export. |
-| 🔒 | **Production guardrails** | Neon PostgreSQL-backed quotas, Groq rate guarding, path-traversal protection, and vanilla-only output validation. |
-| 🧠 | **Prefix-cached prompts** | Fully static `GENERATE` and `REFINE` system prompts maximize Groq prompt-cache hits. |
+| 🔒 | **Resilient inference** | NVIDIA Nemotron primary with automatic Groq fallback (and an alternate Groq model if the configured one is blocked), timeouts for stalled/over-thinking streams, path-traversal protection, and vanilla-only output validation. Personal use: no auth or quota. |
+| 🧠 | **Prefix-cached prompts** | Fully static `GENERATE` and `REFINE` system prompts maximize provider prompt-cache hits. |
 | 📦 | **True zero-disk export** | The ZIP is built in `io.BytesIO` and streamed straight to the browser. |
 
 ---
@@ -72,15 +74,14 @@ Files never touch server disk: they move from `dict[str, str]` → `io.BytesIO` 
 flowchart TD
     UI["Studio UI (templates/product.html)<br/>Prompt + .py Files + Theme"] -->|"POST /api/generate (multipart)"| API["FastAPI Entry Point (app.py)"]
     MEM["Browser RAM<br/>window.craftFiles + window.craftHistory"] -->|"POST /api/refine (JSON)"| API
-    API --> AUTH["Neon PostgreSQL Quota<br/>(src/core/auth.py)"]
-    AUTH --> AST["AST Backend Extractor<br/>(src/parser/backend_ast.py)"]
-    AST -->|"BackendContract"| GRAPH["LangGraph Crafter<br/>(src/agents/crafter.py)"]
-    GRAPH <-->|"Preflight + x-ratelimit + 429"| RG["Groq Rate Guard<br/>(src/core/rate_guard.py)"]
-    GRAPH -->|"Token Stream"| SP["Stateful Stream Parser<br/>(src/agents/stream_parser.py)"]
-    SP -->|"SSE: file_start / file_chunk / file_end"| MEM
-    GRAPH --> VAL["Theme Injector + Security Validator<br/>(src/utils.py)"]
+    API --> AST["AST Backend Extractor<br/>(src/parser/backend_ast.py)"]
+    AST -->|"BackendContract"| GRAPH["LangGraph Crafter<br/>(src/agents/crafter.py)<br/>NVIDIA primary → Groq fallback"]
+    GRAPH <-->|"Preflight + x-ratelimit + 429"| RG["LLM Rate Guard<br/>(src/core/rate_guard.py)"]
+    GRAPH -->|"Token + reasoning stream"| SP["Stateful Stream Parser<br/>(src/agents/stream_parser.py)"]
+    SP -->|"SSE: status / file_start / file_chunk / file_end"| MEM
+    GRAPH --> VAL["JS Guarantee + Theme Injector + Validator<br/>(src/agents/crafter.py + src/utils.py)"]
     VAL -->|"SSE: done (merged files + srcdoc)"| MEM
-    MEM --> PREV["Sandboxed iframe srcdoc Preview"]
+    MEM --> PREV["Full-pane sandboxed iframe srcdoc Preview"]
     MEM -->|"POST /api/download"| ZIP["In-Memory BytesIO .zip"]
 ```
 
@@ -88,11 +89,12 @@ flowchart TD
 
 | Event | Payload | Client behavior (`studio.js`) |
 | :--- | :--- | :--- |
-| `file_start` | `{"path": "templates/index.html"}` | Registers the file and prepares its buffer |
-| `file_chunk` | `{"path": "...", "chunk": "..."}` | Appends live content to `window.craftFiles[path]` |
+| `status` | `{"message": "...", "provider": "...", "kind": "thinking" \| "phase", "preview": "..."}` | Updates the in-panel live indicator; `thinking` events render throttled reasoning preview in the Code panel; fallback/retry notices appear here too |
+| `file_start` | `{"path": "templates/index.html"}` | Registers the file, clears its buffer, and shows it in the Code panel |
+| `file_chunk` | `{"path": "...", "chunk": "..."}` | Appends live content to `window.craftFiles[path]` and auto-scrolls the Code view |
 | `file_end` | `{"path": "..."}` | Marks the file complete in the tree |
 | `error` | `{"message": "...", "code": "..."}` | Shows a structured error or `retry-after` notice |
-| `done` | `{"files": {...}, "srcdoc": "..."}` | Updates the preview and enables Refine / Undo / `.zip` |
+| `done` | `{"files": {...}, "srcdoc": "..."}` | Switches to Preview, renders the inlined `srcdoc`, and enables Refine / Undo / `.zip` |
 
 ---
 
@@ -121,7 +123,7 @@ flowchart TD
 
 ## Quickstart
 
-**Prerequisites:** Python 3.11+, a [Groq](https://groq.com/) API key, and a [Neon](https://neon.tech/) PostgreSQL project.
+**Prerequisites:** Python 3.11+ and an [NVIDIA](https://build.nvidia.com/) API key (primary). A [Groq](https://groq.com/) API key is recommended for automatic fallback. Neon PostgreSQL is optional and not required for personal use.
 
 ```bash
 git clone https://github.com/<your-username>/CraftiPy.git
@@ -148,11 +150,15 @@ cp .env.example .env
 Fill in `.env`:
 
 ```dotenv
+NVIDIA_API_KEY=your_nvidia_key
 GROQ_API_KEY=your_groq_key
-DATABASE_URL=postgresql://user:password@hostname.neon.tech/dbname?sslmode=require
-LANGSMITH_API_KEY=
-LANGSMITH_PROJECT=craftipy
-GROQ_MODEL=llama-3.3-70b-versatile
+NVIDIA_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b
+GROQ_MODEL=openai/gpt-oss-120b
+NEON_DATABASE_URL=
+LANGCHAIN_API_KEY=
+LANGCHAIN_PROJECT=craftipy
+LANGCHAIN_ENDPOINT=https://api.smith.langchain.com
+LANGCHAIN_TRACING_V2=true
 DAILY_GENERATION_LIMIT=20
 MAX_UPLOAD_BYTES=256000
 ```
@@ -169,7 +175,25 @@ uvicorn app:app --reload --port 8000
 | `http://localhost:8000/studio` | Studio: prompt, upload, preview, refine, undo, export |
 
 > [!IMPORTANT]
-> The app fails fast if a required key is missing. Never commit your real `.env`.
+> The app fails fast if neither `NVIDIA_API_KEY` nor `GROQ_API_KEY` is set. Never commit your real `.env`.
+
+### Testing
+
+Run the automated invariant suite:
+
+```bash
+pytest tests/backend_connection.py -v
+```
+
+This covers AST extraction (FastAPI/Flask/Pydantic models), split-token stream parsing, surgical refinement merges, HTML+CSS+JS guarantees, validation/anti-slop checks, `srcdoc` inlining, and in-memory ZIP round-trips.
+
+Live connectivity tests are marked `integration` and deselected by default. Run them explicitly with credentials in `.env` (tests skip gracefully when a provider/driver is unconfigured):
+
+```bash
+pytest tests/backend_connection.py -v -m integration
+```
+
+They verify the NVIDIA primary round-trip, Groq fallback (automatically retrying `openai/gpt-oss-20b` if the configured model is blocked), and optional Neon PostgreSQL connectivity.
 
 ---
 
@@ -177,12 +201,17 @@ uvicorn app:app --reload --port 8000
 
 | Variable | Required | Default | Description |
 | :--- | :---: | :--- | :--- |
-| `GROQ_API_KEY` | Yes | — | Groq API key for inference |
-| `DATABASE_URL` | Yes | — | Neon PostgreSQL connection string (e.g. `postgresql://user:pass@hostname.neon.tech/dbname?sslmode=require`) |
+| `NVIDIA_API_KEY` | One of NVIDIA/Groq | — | Primary inference key (NVIDIA Nemotron via `ChatNVIDIA`) |
+| `GROQ_API_KEY` | One of NVIDIA/Groq | — | Fallback inference key (`ChatGroq`); used automatically if NVIDIA fails/returns no code |
+| `NVIDIA_MODEL` | No | `nvidia/nemotron-3.5-super-vl-120b-a12b` | Primary model |
+| `GROQ_MODEL` | No | `openai/gpt-oss-120b` | Fallback model (retries `openai/gpt-oss-20b` if blocked at project level) |
+| `NEON_DATABASE_URL` | No | — | Optional Neon PostgreSQL connection string |
 | `LANGSMITH_API_KEY` | No | — | Enables LangSmith tracing when set |
 | `LANGSMITH_PROJECT` | No | `craftipy` | LangSmith project name |
-| `GROQ_MODEL` | No | `llama-3.3-70b-versatile` | Model used for generation |
-| `DAILY_GENERATION_LIMIT` | No | `20` | Per-user daily generate/refine quota |
+| `LANGSMITH_ENDPOINT` | No | `https://api.smith.langchain.com` | LangSmith endpoint |
+| `LANGSMITH_TRACING_V2` | No | `true` | Tracing toggle (only active with a key) |
+| `MAX_UPLOAD_BYTES` | No | `256000` | Max size per uploaded `.py` file |
+| `DAILY_GENERATION_LIMIT` | No | `20` | Reserved setting; not enforced for personal use |
 
 ---
 
@@ -195,13 +224,13 @@ uvicorn app:app --reload --port 8000
 CraftiPy/
 ├── app.py                        # FastAPI entry point: routes, SSE & ZIP endpoints
 ├── requirements.txt
+├── pytest.ini                    # Test discovery + integration marker defaults
 ├── .env.example
 ├── src/
 │   ├── exception.py              # Domain exception hierarchy
 │   ├── utils.py                  # Validation, srcdoc preview & ZIP builder
 │   ├── core/
-│   │   ├── config.py             # Settings + cached Groq & Neon DB clients
-│   │   ├── auth.py               # JWT verification + daily quota
+│   │   ├── config.py             # Settings + NVIDIA primary / Groq fallback clients
 │   │   └── rate_guard.py         # Token estimation, headers & 429 backoff
 │   ├── parser/
 │   │   └── backend_ast.py        # AST extractor for FastAPI & Flask
@@ -231,7 +260,7 @@ CraftiPy/
 
 ---
 
-**Built with FastAPI · LangGraph · Groq · Neon PostgreSQL**
+**Built with FastAPI · LangGraph · NVIDIA Nemotron · Groq fallback**
 
 <sub>Vanilla HTML, CSS & JavaScript — because good frontends don't need a framework.</sub>
 

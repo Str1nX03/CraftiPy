@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     LANGCHAIN_TRACING_V2: str = "true"
     GROQ_MODEL: str = "openai/gpt-oss-120b"
     NVIDIA_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    DAILY_GENERATION_LIMIT: int = 20
+    MAX_UPLOAD_BYTES: int = 256000
 
     @model_validator(mode="after")
     def _at_least_one_llm_api_key(self) -> "Settings":
@@ -70,6 +72,10 @@ def _build_nvidia_client() -> Optional[BaseChatModel]:
     if not settings.NVIDIA_API_KEY:
         return None
     try:
+        # NOTE: ChatNVIDIA has no `streaming` field — passing it forwards
+        # `streaming` to the API as a parameter, which NVIDIA rejects with
+        # HTTP 400 "Unsupported parameter(s): streaming". Streaming is used
+        # automatically when calling `.astream()`.
         return ChatNVIDIA(
             base_url="https://integrate.api.nvidia.com/v1",
             model=settings.NVIDIA_MODEL,
@@ -78,13 +84,15 @@ def _build_nvidia_client() -> Optional[BaseChatModel]:
             top_p=0.95,
             max_completion_tokens=16384,
             seed=42,
-            streaming=True,
         )
     except Exception:
         return None
 
 
-def _build_groq_client() -> Optional[BaseChatModel]:
+GROQ_FALLBACK_MODEL = "openai/gpt-oss-20b"
+
+
+def _build_groq_client(model: Optional[str] = None) -> Optional[BaseChatModel]:
     """Build a ChatGroq client, or None if not configured."""
     settings = get_settings()
     if not settings.GROQ_API_KEY:
@@ -93,11 +101,31 @@ def _build_groq_client() -> Optional[BaseChatModel]:
         return ChatGroq(
             streaming=True,
             temperature=0.2,
-            model=settings.GROQ_MODEL,
+            model=model or settings.GROQ_MODEL,
             api_key=settings.GROQ_API_KEY,
         )
     except Exception:
         return None
+
+
+def get_alternate_groq_client(
+    exclude_model: str = "",
+) -> Optional[Tuple[BaseChatModel, str]]:
+    """Build a second Groq client with a different model.
+
+    Some Groq projects block ``openai/gpt-oss-120b`` at the project level
+    (HTTP 403). If the configured model fails, retry with
+    ``openai/gpt-oss-20b`` before giving up.
+    """
+    settings = get_settings()
+    if not settings.GROQ_API_KEY:
+        return None
+    if exclude_model in (GROQ_FALLBACK_MODEL,) or settings.GROQ_MODEL == GROQ_FALLBACK_MODEL:
+        return None
+    client = _build_groq_client(model=GROQ_FALLBACK_MODEL)
+    if client is None:
+        return None
+    return client, "groq"
 
 
 @lru_cache(maxsize=1)
@@ -136,6 +164,23 @@ def get_llm_client_fresh() -> Tuple[BaseChatModel, str]:
         return groq, "groq"
 
     raise ValueError("No LLM client could be configured")
+
+
+def get_fallback_client(exclude_provider: str) -> Optional[Tuple[BaseChatModel, str]]:
+    """Build a fresh client for a provider other than ``exclude_provider``.
+
+    Returns ``(client, provider_name)`` or ``None`` when no other provider is
+    configured. Used for runtime fallback from NVIDIA to Groq.
+    """
+    if exclude_provider != "groq":
+        groq = _build_groq_client()
+        if groq is not None:
+            return groq, "groq"
+    if exclude_provider != "nvidia":
+        nvidia = _build_nvidia_client()
+        if nvidia is not None:
+            return nvidia, "nvidia"
+    return None
 
 
 def get_primary_provider() -> str:

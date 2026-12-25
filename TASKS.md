@@ -10,12 +10,13 @@
 
 ### 0.1 Environment & Repo Hygiene
 - [x] **`.env.example`**: Document all required environment variables without secrets:
+  - `NEON_DATABASE_URL=`
+  - `NVIDIA_API_KEY=`
   - `GROQ_API_KEY=`
-  - `LANGSMITH_API_KEY=`
-  - `LANGSMITH_PROJECT=craftipy`
-  - Optional tuning vars: `GROQ_MODEL=llama-3.3-70b-versatile`
+  - `LANGCHAIN_API_KEY=`, `LANGCHAIN_PROJECT=craftipy`, `LANGCHAIN_ENDPOINT=https://api.smith.langchain.com`, `LANGCHAIN_TRACING_V2=true`
+  - Optional tuning vars: `GROQ_MODEL=openai/gpt-oss-120b`, `NVIDIA_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b`, `DAILY_GENERATION_LIMIT=`, `MAX_UPLOAD_BYTES=`
 - [x] **`.gitignore`**: Ignore `.env`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.ipynb_checkpoints/`, and OS artifacts (`.DS_Store`, `Thumbs.db`).
-- [x] **`requirements.txt`**: Verify pinned/compatible versions for `fastapi`, `uvicorn[standard]`, `jinja2`, `python-multipart`, `langgraph`, `langchain-core`, `langchain-groq`, `langsmith`, `pydantic`, `pydantic-settings`, `python-dotenv`, `psycopg[binary]`, `pytest`.
+- [x] **`requirements.txt`**: Verify pinned/compatible versions for `fastapi`, `uvicorn[standard]`, `jinja2`, `python-multipart`, `langgraph`, `langchain-core`, `langchain-nvidia-ai-endpoints`, `langchain-groq`, `langsmith`, `pydantic`, `pydantic-settings`, `python-dotenv`, `psycopg[binary]`, `pytest`.
 
 ### 0.2 Domain Exceptions (`src/exception.py`)
 - [x] Implement base exception `CraftiPyError(Exception)` with `message: str`, `status_code: int`, and `details: dict | None = None`.
@@ -28,7 +29,7 @@
   - Required fields: `GROQ_API_KEY`
   - Optional fields with defaults: `NEON_DATABASE_URL`, `NVIDIA_API_KEY`, `LANGCHAIN_API_KEY`, `LANGCHAIN_PROJECT: str = "craftipy"`, `LANGCHAIN_ENDPOINT: str = "https://api.smith.langchain.com"`, `LANGCHAIN_TRACING_V2: str = "true"`, `GROQ_MODEL: str = "openai/gpt-oss-120b"`, `NVIDIA_MODEL: str = "nvidia/nemotron-3.5-super-vl-120b-a12b"`
 - [x] Implement `@lru_cache(maxsize=1) def get_settings() -> Settings`
-- [x] Implement `@lru_cache(maxsize=1) def get_groq_client() -> ChatGroq` (configured with `streaming=True`, `temperature=0.2`, `api_key=settings.GROQ_API_KEY`)
+- [x] Implement `get_llm_client()` (NVIDIA Nemotron primary via `ChatNVIDIA`, `temperature=1`, `top_p=0.95`, `max_completion_tokens=16384`, `seed=42`; no `streaming` kwarg — `.astream()` streams by default) and `get_fallback_client(exclude_provider)` returning `ChatGroq` (`streaming=True`, `temperature=0.2`, `GROQ_API_KEY`) when NVIDIA fails; `get_alternate_groq_client()` retries `openai/gpt-oss-20b` if the configured Groq model is blocked (403)
 - [x] **Edge Cases:**
   - Fail fast on startup if required keys are missing or empty.
   - Ensure `LANGCHAIN_TRACING_V2` is only enabled if `LANGCHAIN_API_KEY` is non-empty so local dev without LangSmith does not crash.
@@ -39,7 +40,7 @@
 
 ---
 
-## Phase 1: Groq Rate Guard
+## Phase 1: LLM Rate Guard
 **Goal:** Protect LLM endpoints with pre-flight token estimation, and reactive 429/header tracking. (Auth and daily quota skipped for personal use.)
 
 ### 1.1 Token Estimator & Rate Guard (`src/core/rate_guard.py`)
@@ -202,8 +203,10 @@
   - Stream surgical `<<<FILE:path>>>` updates from `REFINE_SYSTEM_PROMPT`.
   - Merge updated files onto `copy.deepcopy(current_files)` (`merged = {**current_files, **parsed_updates}`), re-inject `theme.css`, validate merged dict, and emit final `done` event containing `{"files": merged, "updated_paths": list(parsed_updates.keys()), "srcdoc": build_preview_srcdoc(merged)}`.
 - [x] **Edge Cases:**
-  - Client disconnect (`asyncio.CancelledError`) mid-stream: close Groq stream cleanly without leaking tasks.
+  - Client disconnect (`asyncio.CancelledError`) mid-stream: close LLM stream cleanly without leaking tasks.
   - Empty or unparseable LLM response: emit structured `event: error` SSE event so frontend recovers cleanly.
+  - NVIDIA streams reasoning in `reasoning_content`; surface throttled `status` (`kind="thinking"`) events. Idle timeout 60s, first-content/reasoning cap 150s, total cap 480s; empty or reasoning-timeout primary automatically falls back to Groq (then `openai/gpt-oss-20b` if configured Groq model is blocked).
+  - Missing/thin `static/js/app.js` triggers a follow-up JS-only generation pass, with built-in vanilla JS interactions as a final fallback.
 
 ### Phase 5 Verification
 - [x] Unit test `FileStreamParser` with adversarial chunk splits (1-char chunks, split `<<<FILE:` tags, split `<<<END_FILE>>>` tags).
@@ -252,12 +255,13 @@
 ### 7.2 Studio UI (`templates/product.html`) & Client State (`static/js/studio.js`)
 - [x] Build `templates/product.html` split-pane workspace:
   - Left Pane: Prompt textarea with Cmd+Enter shortcut, `.py` multi-file drag-and-drop/uploader (showing filenames + sizes), 4-theme selector, "Generate UI" button with Stop, post-generation Refinement input bar, status banner.
-  - Right Pane: Toolbar (Preview/Code tabs, Undo button with step count, Download .zip button, live streaming status badge with provider indicator), iframe preview, syntax code viewer with copy button, file-tree.
+  - Right Pane: Toolbar (Preview/Code tabs, live streaming status badge with provider indicator, Download .zip button), full-height landscape iframe preview, code viewer with in-panel live status + model thinking preview, copy button, compact file-tree strip.
 - [x] Implement `static/js/studio.js`:
   - `window.craftFiles = {}` and `window.craftHistory = []` (max 15 snapshots).
   - `fetch()` + `ReadableStream` SSE parser consuming `file_start`, `file_chunk`, `file_end`, `status`, `error`, `done`.
-  - **Live coding during generation:** on `file_start`, switch to code mode and show the file being written; on `file_chunk`, live-update the code view as tokens stream in.
-  - **Auto-preview on done:** when generation finishes, switch from code mode to preview mode and render the final `iframe.srcdoc`.
+  - **Live coding during generation:** stays in Code mode; surfaces throttled `kind="thinking"` reasoning status + live indicator inside the code panel, then updates the code view on every `file_chunk` with auto-scroll.
+  - **Auto-preview on done:** when generation finishes, switch from code mode to preview mode and render the final inlined `iframe.srcdoc` filling the whole preview pane.
+  - **Mandatory interactions:** prompts require `static/js/app.js`; crafter runs a follow-up generation pass if the model omits it and falls back to built-in vanilla JS interactions if that fails, guaranteeing HTML + CSS + JS.
   - `undoLastRefinement()` (Cmd+Z) and `downloadZip()`.
   - NVIDIA provider fallback status messages.
 - [x] Edge Cases:
@@ -275,15 +279,16 @@
 **Goal:** Lock down core invariants with automated `pytest` coverage and finalize developer documentation.
 
 ### 8.1 Pytest Suite (`tests/backend_connection.py`)
-- [ ] **AST Parser Tests:** FastAPI routes + `BaseModel` extraction, Flask `@app.route` extraction, `SyntaxError` -> `ASTParseError`.
-- [ ] **Stream Parser Tests:** Split-token `<<<FILE:path>>>` and `<<<END_FILE>>>` boundary handling, truncated stream `finalize()`.
-- [ ] **Surgical Merge & Refinement Tests:** Verify unchanged files are preserved and `theme.css` is re-injected.
-- [ ] **Validator & ZIP Tests:** Path traversal rejection, Tailwind/React rejection, `build_preview_srcdoc()` inlining, `create_zip_bytes()` round-trip.
-- [ ] **Live Connectivity Tests (marked `@pytest.mark.integration`):** Verify Groq API round-trip and Neon PostgreSQL client connectivity when `.env` credentials are present (skip gracefully if unconfigured).
+- [x] **AST Parser Tests:** FastAPI routes + `BaseModel` extraction, Flask `@app.route` extraction, `SyntaxError` -> `ASTParseError`.
+- [x] **Stream Parser Tests:** Split-token `<<<FILE:path>>>` and `<<<END_FILE>>>` boundary handling, truncated stream `finalize()`.
+- [x] **Surgical Merge & Refinement Tests:** Verify unchanged files are preserved and `theme.css` is re-injected.
+- [x] **Validator & ZIP Tests:** Path traversal rejection, Tailwind/React rejection, `build_preview_srcdoc()` inlining, `create_zip_bytes()` round-trip.
+- [x] **Live Connectivity Tests (marked `@pytest.mark.integration`):** Verify NVIDIA primary round-trip, Groq fallback round-trip (including automatic `openai/gpt-oss-20b` retry when the configured model is blocked), and Neon PostgreSQL client connectivity when `.env` credentials are present (skip gracefully if unconfigured; deselected by default via `pytest.ini`).
+- [x] **Studio Guarantee Tests:** Reasoning `status(kind="thinking")` events, substantive `static/js/app.js` skipping the follow-up pass, and built-in fallback JS when the follow-up returns nothing.
 
 ### 8.2 Documentation (`README.md` & `research.ipynb`)
-- [ ] Write `README.md` covering architecture diagram, Zero-Disk Runtime principle, local setup (`.venv`, `.env`, `uvicorn app:app --reload`), and running `pytest tests/backend_connection.py`.
-- [ ] Keep `research.ipynb` for any prompt/AST experiments without committing secrets.
+- [x] Write `README.md` covering architecture diagram, Zero-Disk Runtime principle, local setup (`.venv`, `.env`, `uvicorn app:app --reload`), and running `pytest tests/backend_connection.py`.
+- [x] Keep `research.ipynb` for any prompt/AST experiments without committing secrets.
 
 ### Phase 8 Verification
-- [ ] Run `pytest tests/backend_connection.py -v` and confirm 100% pass on unit tests.
+- [x] Run `pytest tests/backend_connection.py -v` and confirm 100% pass on unit tests (`28 passed, 3 deselected`).

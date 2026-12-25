@@ -59,7 +59,17 @@ def _is_allowed_path(path: str) -> bool:
 # ---------------------------------------------------------------------------
 
 _TAILWIND_CDN_RE = re.compile(r'<script[^>]*src=["\']https?://cdn\.tailwindcss\.com', re.IGNORECASE)
-_FRAMEWORK_IMPORT_RE = re.compile(r"(from\s+|import\s+|require\s*\(\s*['\"])(react|vue|next|svelte)['\"]", re.IGNORECASE)
+_FRAMEWORK_IMPORT_RE = re.compile(
+    r"""
+    (?:
+        \bfrom\s*['"](?:react|react-dom|vue|next|svelte)(?:/[^'"]*)?['"]
+      | \bimport\s*['"](?:react|react-dom|vue|next|svelte)(?:/[^'"]*)?['"]
+      | \brequire\s*\(\s*['"](?:react|react-dom|vue|next|svelte)(?:/[^'"]*)?['"]\s*\)
+      | \bfrom\s+(?:react|react-dom|vue|next|svelte)\s+import\b
+    )
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
 _FRAMEWORK_CREATE_RE = re.compile(r"\b(createApp|createReactApp|createBrowserRouter)\b", re.IGNORECASE)
 _EXTERNAL_CDN_RE = re.compile(r'<script[^>]*src=["\']https?://', re.IGNORECASE)
 

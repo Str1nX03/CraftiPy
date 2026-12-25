@@ -4,15 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CraftiPy Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='11' y='11' width='49' height='49' fill='%23d63a20'/%3E%3Crect x='4' y='4' width='49' height='49' fill='%23161513'/%3E%3Ctext x='28.5' y='42' font-family='Georgia,serif' font-size='36' font-weight='700' fill='%23f4f0e6' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
-<body>
+<body class="studio-page">
   <header class="studio-header">
     <div class="container studio-header-inner">
-      <div class="brand">
-        <span class="brand-mark">C</span>
+      <a href="/" class="brand" aria-label="CraftiPy home">
+        <span class="brand-mark" aria-hidden="true">C</span>
         <span class="brand-name">Crafti<span>Py</span> Studio</span>
-      </div>
+      </a>
       <a href="/" class="btn btn-ghost">&larr; Back to Home</a>
     </div>
   </header>
@@ -61,7 +62,7 @@
           <textarea id="refine-input" name="instruction" rows="3" placeholder="e.g. Make the buttons larger, change the accent color to blue…"></textarea>
           <div class="form-actions refine-actions">
             <button type="submit" id="refine-btn" class="btn btn-primary">Refine UI</button>
-            <button type="button" id="undo-btn" class="btn btn-outline">Undo (&lt;span id="undo-count"&gt;0&lt;/span&gt;)</button>
+            <button type="button" id="undo-btn" class="btn btn-outline">Undo (<span id="undo-count">0</span>)</button>
           </div>
         </form>
       </div>
@@ -73,8 +74,8 @@
     <aside class="studio-pane studio-pane-right" id="studio-pane-right">
       <div class="toolbar">
         <div class="toolbar-group">
-          <button type="button" id="tab-preview" class="toolbar-btn active" data-tab="preview">Preview</button>
-          <button type="button" id="tab-code" class="toolbar-btn" data-tab="code">Code</button>
+          <button type="button" id="tab-preview" class="toolbar-btn" data-tab="preview">Preview</button>
+          <button type="button" id="tab-code" class="toolbar-btn active" data-tab="code">Code</button>
         </div>
         <div class="toolbar-group">
           <span class="stream-status" id="stream-status">Idle</span>
@@ -83,13 +84,24 @@
       </div>
 
       <div class="preview-wrapper">
-        <div id="preview-viewport">
+        <div id="preview-viewport" style="display:none;">
           <iframe id="preview-frame" sandbox="allow-scripts allow-forms" srcdoc="&lt;html&gt;&lt;body&gt;&lt;h1&gt;Preview&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
         </div>
-        <div id="code-view" class="code-view hidden">
+        <div id="code-view" class="code-view">
           <div class="code-toolbar">
             <span id="code-path" class="code-path">templates/index.html</span>
+            <span class="code-live" id="code-live">
+              <span class="live-dot" id="live-dot"></span>
+              <span id="code-live-text" class="code-live-text">Ready</span>
+            </span>
             <button type="button" id="copy-code-btn" class="btn btn-ghost btn-small">Copy</button>
+          </div>
+          <div id="code-thinking" class="code-thinking" style="display:none;">
+            <div class="thinking-header">
+              <span class="thinking-spinner"></span>
+              <span id="thinking-title">Thinking…</span>
+            </div>
+            <div id="thinking-preview" class="thinking-preview"></div>
           </div>
           <pre id="code-content"><code></code></pre>
         </div>

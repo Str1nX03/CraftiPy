@@ -9,10 +9,12 @@
   // ------------------------------------------------------------------
   window.craftFiles = {};
   window.craftHistory = [];
+  window.craftSrcdoc = "";
   const MAX_HISTORY = 15;
 
   let abortController = null;
   let streamReader = null;
+  let stoppedByUser = false;
   let currentProvider = "nvidia"; // tracked from SSE status events
 
   // ------------------------------------------------------------------
@@ -42,6 +44,11 @@
     codeView: document.getElementById("code-view"),
     codeContent: document.getElementById("code-content"),
     codePath: document.getElementById("code-path"),
+    codeLiveText: document.getElementById("code-live-text"),
+    liveDot: document.getElementById("live-dot"),
+    codeThinking: document.getElementById("code-thinking"),
+    thinkingTitle: document.getElementById("thinking-title"),
+    thinkingPreview: document.getElementById("thinking-preview"),
     fileTreeContent: document.getElementById("file-tree-content"),
     copyCodeBtn: document.getElementById("copy-code-btn"),
     fileNodeTemplate: document.getElementById("file-node-template"),
@@ -54,6 +61,23 @@
   // ------------------------------------------------------------------
   // Helpers
   // ------------------------------------------------------------------
+  function setLiveStatus(text, active) {
+    el.codeLiveText.textContent = text || "";
+    el.liveDot.classList.toggle("active", Boolean(active));
+  }
+
+  function showThinking(title, preview) {
+    el.codeThinking.style.display = "block";
+    el.thinkingTitle.textContent = title || "Thinking…";
+    el.thinkingPreview.textContent = preview || "";
+  }
+
+  function clearThinking() {
+    el.codeThinking.style.display = "none";
+    el.thinkingTitle.textContent = "Thinking…";
+    el.thinkingPreview.textContent = "";
+  }
+
   function setStreaming(active) {
     if (active) {
       el.generateBtn.disabled = true;
@@ -76,6 +100,8 @@
       el.fileInput.disabled = false;
       el.promptInput.disabled = false;
       el.refineInput.disabled = false;
+      clearThinking();
+      el.liveDot.classList.remove("active");
       el.streamStatus.textContent = "Idle";
       el.streamStatus.className = "stream-status";
       streamReader = null;
@@ -218,41 +244,47 @@
         const decoder = new TextDecoder();
         let buffer = "";
 
-        async function pump() {
-          const { done, value } = await reader.read();
-          if (done) {
-            controller.close();
-            return;
-          }
-          buffer += decoder.decode(value, { stream: true });
+        function emitPart(part) {
+          let eventType = null;
+          const dataChunks = [];
 
-          // Split on blank-line event boundaries
-          const parts = buffer.split(/\n\n/);
-          buffer = parts.pop(); // keep incomplete tail
-
-          for (const part of parts) {
-            const lines = part.split("\n");
-            let eventType = null;
-            let dataChunks = [];
-
-            for (const line of lines) {
-              if (line.startsWith("event:")) {
-                eventType = line.slice(6).trim();
-              } else if (line.startsWith("data:")) {
-                dataChunks.push(line.slice(5).trim());
-              }
-            }
-
-            if (eventType && dataChunks.length) {
-              const data = JSON.parse(dataChunks.join("\n"));
-              controller.enqueue({ event: eventType, data });
+          for (const line of part.split(/\r?\n/)) {
+            if (line.startsWith("event:")) {
+              eventType = line.slice(6).trim();
+            } else if (line.startsWith("data:")) {
+              dataChunks.push(line.slice(5).trim());
             }
           }
 
-          await pump();
+          if (!eventType || dataChunks.length === 0) return;
+          try {
+            const data = JSON.parse(dataChunks.join("\n"));
+            controller.enqueue({ event: eventType, data });
+          } catch (err) {
+            console.error("[CraftiPy SSE] malformed event", part, err);
+          }
         }
 
-        await pump();
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+
+            // Split on blank-line event boundaries (handles \n and \r\n)
+            const parts = buffer.split(/\r?\n\r?\n/);
+            buffer = parts.pop(); // keep incomplete tail
+
+            for (const part of parts) emitPart(part);
+          }
+
+          buffer += decoder.decode();
+          if (buffer.trim()) emitPart(buffer);
+          controller.close();
+        } catch (err) {
+          controller.error(err);
+        }
       },
     });
   }
@@ -299,7 +331,7 @@
     el.tabPreview.classList.remove("active");
     el.tabCode.classList.add("active");
     el.previewViewport.style.display = "none";
-    el.codeView.style.display = "block";
+    el.codeView.style.display = "flex";
 
     renderFileTree();
   }
@@ -332,12 +364,32 @@
   // ------------------------------------------------------------------
   // Update preview iframe
   // ------------------------------------------------------------------
-  function updatePreview(files) {
+  function updatePreview(files, srcdoc) {
+    if (typeof srcdoc === "string" && srcdoc.length > 0) {
+      el.previewFrame.srcdoc = srcdoc;
+      return;
+    }
     const entry =
       files["templates/index.html"] ||
       Object.values(files).find((_) => /<html/i.test(_)) ||
       "";
     el.previewFrame.srcdoc = entry;
+  }
+
+  function scrollCodeToBottom() {
+    const pre = el.codeContent.closest("pre") || el.codeContent;
+    pre.scrollTop = pre.scrollHeight;
+  }
+
+  function restoreLastSnapshot() {
+    if (window.craftHistory.length === 0) return;
+    const previous = window.craftHistory.pop();
+    window.craftFiles = deepClone(previous.files || previous);
+    window.craftSrcdoc = previous.srcdoc || "";
+    el.undoCount.textContent = window.craftHistory.length;
+    el.undoBtn.disabled = window.craftHistory.length === 0;
+    updatePreview(window.craftFiles, window.craftSrcdoc);
+    renderFileTree();
   }
 
   // ------------------------------------------------------------------
@@ -346,7 +398,10 @@
   function pushHistory() {
     if (Object.keys(window.craftFiles).length === 0) return;
 
-    window.craftHistory.push(deepClone(window.craftFiles));
+    window.craftHistory.push({
+      files: deepClone(window.craftFiles),
+      srcdoc: window.craftSrcdoc || "",
+    });
     if (window.craftHistory.length > MAX_HISTORY) {
       window.craftHistory.shift();
     }
@@ -361,11 +416,13 @@
     if (window.craftHistory.length === 0) return;
 
     const previous = window.craftHistory.pop();
-    window.craftFiles = deepClone(previous);
+    // Back-compat: older snapshots stored files directly
+    window.craftFiles = deepClone(previous.files || previous);
+    window.craftSrcdoc = previous.srcdoc || "";
     el.undoCount.textContent = window.craftHistory.length;
     el.undoBtn.disabled = window.craftHistory.length === 0;
 
-    updatePreview(window.craftFiles);
+    updatePreview(window.craftFiles, window.craftSrcdoc);
     renderFileTree();
     if (activeTab === "code") {
       const path = el.codePath.dataset.path;
@@ -442,21 +499,24 @@
 
     setStreaming(true);
     clearStatus();
-    showStatus("Generating UI…", "info");
     window.craftFiles = {};
     window.craftHistory = [];
+    window.craftSrcdoc = "";
     el.undoBtn.disabled = true;
     el.undoCount.textContent = "0";
     el.downloadBtn.disabled = true;
 
-    // Switch to code mode immediately so the user sees live coding
+    // Switch to code mode immediately so the user sees live activity + coding
     window.craftFiles["templates/index.html"] = "";
     showCode("templates/index.html");
+    setLiveStatus("Connecting…", true);
+    showThinking("Connecting to the model…", "");
 
     abortController = new AbortController();
+    stoppedByUser = false;
 
-    // Fetch timeout: abort if the server doesn't respond within 15s
-    const fetchTimeout = setTimeout(() => abortController.abort(), 15000);
+    // Fetch timeout: abort if the server doesn't start responding within 20s
+    const fetchTimeout = setTimeout(() => abortController.abort(), 20000);
 
     try {
       const res = await fetch("/api/generate", {
@@ -469,34 +529,44 @@
 
       if (!res.ok) {
         if (res.status === 429) {
-          const err = await res.json();
+          const err = await res.json().catch(() => ({}));
           const retryAfter = err.details?.retry_after || 30;
           showStatusCountdown(
             `Rate limited. Retry after ${Math.ceil(retryAfter)}s`,
             Math.ceil(retryAfter)
           );
+          setLiveStatus("Rate limited", false);
+          setStreaming(false);
           return;
         }
-        const err = await res.json();
-        showStatus(err.message || "Generation failed", "error");
+        const err = await res.json().catch(() => ({}));
+        setLiveStatus("Failed", false);
+        showStatus(
+          err.message || err.detail || "Generation failed",
+          "error"
+        );
         setStreaming(false);
         return;
       }
 
       streamReader = parseSSEStream(res).getReader();
+      let receivedDone = false;
+      let lastError = null;
 
       while (true) {
         const { done, value } = await streamReader.read();
         if (done) break;
 
         const { event, data } = value;
-        console.log("[CraftiPy SSE]", event, data);
 
         switch (event) {
           case "file_start":
+            clearThinking();
             window.craftFiles[data.path] = "";
             renderFileTree();
-            // Switch to code mode so the user sees live coding as it happens
+            setLiveStatus(`Writing ${data.path}…`, true);
+            el.streamStatus.textContent = `Writing ${data.path.split("/").pop()}…`;
+            // Stay in code mode so the user sees live coding as it happens
             showCode(data.path);
             break;
 
@@ -510,23 +580,39 @@
                 el.codePath.dataset.path === data.path
               ) {
                 el.codeContent.textContent = window.craftFiles[data.path];
+                scrollCodeToBottom();
               }
             }
             break;
 
           case "file_end":
+            setLiveStatus(`Finished ${data.path}`, true);
             renderFileTree();
             break;
 
-          case "status":
-            showStatus(data.message || "Working…", "info", 0);
+          case "status": {
             if (data.provider) {
               currentProvider = data.provider;
             }
+            const provider = data.provider || currentProvider;
+            if (data.kind === "thinking") {
+              showThinking(`${provider} is thinking…`, data.preview || "");
+              setLiveStatus(`${provider} is thinking…`, true);
+              el.streamStatus.textContent = `${provider} is thinking…`;
+            } else {
+              clearThinking();
+              const msg = data.message || "Working…";
+              setLiveStatus(msg, true);
+              el.streamStatus.textContent = msg;
+            }
             break;
+          }
 
           case "error":
-            showStatus(data.message || "Error", "error");
+            lastError = data.message || "Error";
+            clearThinking();
+            setLiveStatus(lastError, false);
+            showStatus(lastError, "error", 0);
             if (data.code === "client_disconnect") {
               setStreaming(false);
               return;
@@ -534,27 +620,52 @@
             break;
 
           case "done":
+            receivedDone = true;
+            clearThinking();
+            setLiveStatus("Done", false);
             window.craftFiles = data.files || {};
+            window.craftSrcdoc = data.srcdoc || "";
             // Auto-switch to preview mode when generation is complete
             showPreview();
-            updatePreview(window.craftFiles);
+            updatePreview(window.craftFiles, window.craftSrcdoc);
             renderFileTree();
-            el.downloadBtn.disabled = false;
-            showStatus(
-              "Generation complete — preview ready",
-              "info",
-              3000
-            );
+            el.downloadBtn.disabled =
+              Object.keys(window.craftFiles).length === 0;
+            showStatus("Generation complete — preview ready", "info", 4000);
             setStreaming(false);
             return;
         }
       }
+
+      // Stream closed without a done event
+      if (!receivedDone) {
+        clearThinking();
+        setLiveStatus(lastError || "No output", false);
+        showStatus(
+          lastError ||
+            "Generation ended without producing files. Please try again.",
+          "error",
+          0
+        );
+        setStreaming(false);
+      }
     } catch (err) {
       clearTimeout(fetchTimeout);
+      clearThinking();
       if (err.name === "AbortError") {
-        showStatus("Request timed out — server took too long to respond", "error", 5000);
+        setLiveStatus(stoppedByUser ? "Stopped" : "Timed out", false);
+        if (stoppedByUser) {
+          showStatus("Generation stopped", "info", 3000);
+        } else {
+          showStatus(
+            "Request timed out — server took too long to respond",
+            "error",
+            5000
+          );
+        }
       } else {
-        showStatus("Generation error: " + err.message, "error");
+        setLiveStatus("Error", false);
+        showStatus("Generation error: " + err.message, "error", 0);
       }
       setStreaming(false);
     }
@@ -563,6 +674,7 @@
   el.generateForm.addEventListener("submit", handleGenerate);
 
   el.stopBtn.addEventListener("click", () => {
+    stoppedByUser = true;
     if (abortController) {
       abortController.abort();
     }
@@ -601,12 +713,17 @@
 
     setStreaming(true);
     clearStatus();
-    showStatus("Refining UI…", "info");
+    const currentPath =
+      el.codePath.dataset.path || Object.keys(window.craftFiles)[0];
+    if (currentPath) showCode(currentPath);
+    setLiveStatus("Connecting…", true);
+    showThinking("Connecting to the model…", "");
 
     abortController = new AbortController();
+    stoppedByUser = false;
 
-    // Fetch timeout: abort if the server doesn't respond within 15s
-    const fetchTimeout = setTimeout(() => abortController.abort(), 15000);
+    // Fetch timeout: abort if the server doesn't start responding within 20s
+    const fetchTimeout = setTimeout(() => abortController.abort(), 20000);
 
     try {
       const res = await fetch("/api/refine", {
@@ -620,52 +737,91 @@
 
       if (!res.ok) {
         if (res.status === 429) {
-          const err = await res.json();
+          const err = await res.json().catch(() => ({}));
           const retryAfter = err.details?.retry_after || 30;
           showStatusCountdown(
             `Rate limited. Retry after ${Math.ceil(retryAfter)}s`,
             Math.ceil(retryAfter)
           );
+          setLiveStatus("Rate limited", false);
+          setStreaming(false);
           return;
         }
-        const err = await res.json();
-        showStatus(err.message || "Refinement failed", "error");
+        const err = await res.json().catch(() => ({}));
+        setLiveStatus("Failed", false);
+        showStatus(
+          err.message || err.detail || "Refinement failed",
+          "error"
+        );
         setStreaming(false);
         return;
       }
 
       streamReader = parseSSEStream(res).getReader();
+      let receivedDone = false;
+      let lastError = null;
+      let updatedPaths = new Set();
 
       while (true) {
         const { done, value } = await streamReader.read();
         if (done) break;
 
         const { event, data } = value;
-        console.log("[CraftiPy SSE]", event, data);
 
         switch (event) {
           case "file_start":
+            clearThinking();
+            // Refinement replaces the full content of each changed file
+            window.craftFiles[data.path] = "";
+            updatedPaths.add(data.path);
+            renderFileTree();
+            setLiveStatus(`Updating ${data.path}…`, true);
+            el.streamStatus.textContent = `Updating ${data.path.split("/").pop()}…`;
+            showCode(data.path);
             break;
 
           case "file_chunk":
             if (data.path !== undefined) {
               window.craftFiles[data.path] =
                 (window.craftFiles[data.path] || "") + data.chunk;
+              if (
+                activeTab === "code" &&
+                el.codePath.dataset.path === data.path
+              ) {
+                el.codeContent.textContent = window.craftFiles[data.path];
+                scrollCodeToBottom();
+              }
             }
             break;
 
           case "file_end":
+            setLiveStatus(`Finished ${data.path}`, true);
+            renderFileTree();
             break;
 
-          case "status":
-            showStatus(data.message || "Working…", "info", 0);
+          case "status": {
             if (data.provider) {
               currentProvider = data.provider;
             }
+            const provider = data.provider || currentProvider;
+            if (data.kind === "thinking") {
+              showThinking(`${provider} is thinking…`, data.preview || "");
+              setLiveStatus(`${provider} is thinking…`, true);
+              el.streamStatus.textContent = `${provider} is thinking…`;
+            } else {
+              clearThinking();
+              const msg = data.message || "Working…";
+              setLiveStatus(msg, true);
+              el.streamStatus.textContent = msg;
+            }
             break;
+          }
 
           case "error":
-            showStatus(data.message || "Error", "error");
+            lastError = data.message || "Error";
+            clearThinking();
+            setLiveStatus(lastError, false);
+            showStatus(lastError, "error", 0);
             if (data.code === "client_disconnect") {
               setStreaming(false);
               return;
@@ -673,23 +829,54 @@
             break;
 
           case "done":
+            receivedDone = true;
+            clearThinking();
+            setLiveStatus("Done", false);
             window.craftFiles = data.files || {};
-            updatePreview(window.craftFiles);
+            window.craftSrcdoc = data.srcdoc || "";
+            showPreview();
+            updatePreview(window.craftFiles, window.craftSrcdoc);
             renderFileTree();
-            el.downloadBtn.disabled = false;
-            el.undoBtn.disabled = false;
+            el.downloadBtn.disabled =
+              Object.keys(window.craftFiles).length === 0;
+            el.undoBtn.disabled = window.craftHistory.length === 0;
             el.undoCount.textContent = window.craftHistory.length;
-            showStatus("Refinement complete", "info", 3000);
+            showStatus("Refinement complete — preview ready", "info", 4000);
             setStreaming(false);
             return;
         }
       }
+
+      if (!receivedDone) {
+        clearThinking();
+        setLiveStatus(lastError || "No changes", false);
+        // Restore pre-refinement state so failed/partial refinements don't clobber files
+        restoreLastSnapshot();
+        showStatus(
+          lastError ||
+            "Refinement ended without returning any changed files.",
+          "error",
+          0
+        );
+        setStreaming(false);
+      }
     } catch (err) {
       clearTimeout(fetchTimeout);
+      clearThinking();
+      setLiveStatus(stoppedByUser ? "Stopped" : "Error", false);
+      restoreLastSnapshot();
       if (err.name === "AbortError") {
-        showStatus("Request timed out — server took too long to respond", "error", 5000);
+        if (stoppedByUser) {
+          showStatus("Refinement stopped", "info", 3000);
+        } else {
+          showStatus(
+            "Request timed out — server took too long to respond",
+            "error",
+            5000
+          );
+        }
       } else {
-        showStatus("Refinement error: " + err.message, "error");
+        showStatus("Refinement error: " + err.message, "error", 0);
       }
       setStreaming(false);
     }
@@ -730,11 +917,14 @@
 
   renderFileTree();
   // Default to code mode — the studio opens ready to write code
+  activeTab = "code";
   el.tabPreview.classList.remove("active");
   el.tabCode.classList.add("active");
   el.previewViewport.style.display = "none";
-  el.codeView.style.display = "block";
+  el.codeView.style.display = "flex";
   el.codePath.textContent = "templates/index.html";
   el.codePath.dataset.path = "templates/index.html";
   el.codeContent.textContent = "";
+  clearThinking();
+  setLiveStatus("Ready", false);
 })();

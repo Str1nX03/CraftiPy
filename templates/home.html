@@ -4,23 +4,35 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CraftiPy — AI Frontend Architect</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='11' y='11' width='49' height='49' fill='%23d63a20'/%3E%3Crect x='4' y='4' width='49' height='49' fill='%23161513'/%3E%3Ctext x='28.5' y='42' font-family='Georgia,serif' font-size='36' font-weight='700' fill='%23f4f0e6' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E">
+  <meta name="description" content="Describe a UI in plain English. Get a production-clean HTML, CSS and JS frontend — wired to your Python backend, streamed live, previewed instantly and exported as a zero-disk .zip.">
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
   <header class="site-header">
     <div class="container">
-      <div class="brand">
-        <span class="brand-mark">C</span>
+      <a href="/" class="brand" aria-label="CraftiPy home">
+        <span class="brand-mark" aria-hidden="true">C</span>
         <span class="brand-name">Crafti<span>Py</span></span>
-      </div>
-      <a href="/studio" class="btn btn-primary btn-large">Open Studio &rarr;</a>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <div class="site-nav-links">
+          <a href="#how-it-works">Process</a>
+          <a href="#themes">Themes</a>
+          <a href="/studio">Studio</a>
+        </div>
+        <a href="/studio" class="btn btn-primary">Open Studio &rarr;</a>
+      </nav>
     </div>
   </header>
 
   <section class="hero">
     <div class="container hero-grid">
       <div class="hero-content reveal">
-        <h1>The agentic AI frontend architect <span class="accent">for Python.</span></h1>
+        <p class="hero-eyebrow">AI frontend architect for Python</p>
+        <h1>
+          <span class="type-seg" data-text="The agentic AI frontend architect ">The agentic AI frontend architect </span><span class="accent type-seg" data-text="for Python.">for Python.</span><span class="type-cursor" aria-hidden="true"></span>
+        </h1>
         <p class="hero-lead">
           Describe a UI in plain English. Get a complete, production-clean
           <code>templates/</code> + <code>static/</code> frontend — optionally
@@ -30,129 +42,252 @@
         </p>
         <div class="hero-actions">
           <a href="/studio" class="btn btn-primary btn-large">Start Building</a>
-          <a href="#how-it-works" class="btn btn-outline">How It Works</a>
+          <a href="#how-it-works" class="btn btn-outline btn-large">How It Works</a>
         </div>
+        <ul class="hero-meta" aria-label="Highlights">
+          <li>HTML + CSS + JS</li>
+          <li>4 design systems</li>
+          <li>0 bytes on server disk</li>
+        </ul>
       </div>
       <div class="hero-visual reveal">
         <div class="preview-card">
           <div class="preview-frame">
             <div class="frame-chrome">
-              <div class="frame-dots">
+              <div class="frame-dots" aria-hidden="true">
                 <span class="dot dot-red"></span>
                 <span class="dot dot-yellow"></span>
                 <span class="dot dot-green"></span>
               </div>
+              <div class="frame-url">craftipy.preview / your-project</div>
+              <span class="frame-badge"><span class="live-pip"></span>LIVE</span>
             </div>
-            <iframe id="hero-preview" sandbox="allow-scripts allow-forms" srcdoc="&lt;html&gt;&lt;body style=&quot;font-family:system-ui,sans-serif;background:#ffffff;color:#111827;padding:2rem&quot;&gt;&lt;h1&gt;Preview&lt;/h1&gt;&lt;p&gt;Hover over a theme to see a live preview.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
+            <div class="frame-body">
+              <iframe id="hero-preview" title="Live sandboxed theme preview" sandbox="allow-scripts allow-forms" srcdoc="&lt;!doctype html&gt;&lt;html&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;style&gt;*{box-sizing:border-box}body{margin:0;padding:1.5rem;font-family:Helvetica,Arial,sans-serif;background:#fff;color:#111}.k{font:600 .6rem/1 monospace;letter-spacing:.12em;text-transform:uppercase;color:#666;margin-bottom:1rem}.t{font-family:Impact,'Arial Narrow Bold',sans-serif;font-size:1.9rem;line-height:1;text-transform:uppercase;letter-spacing:-.02em;margin:0 0 .75rem}.r{display:flex;gap:.75rem;border-top:1px solid #111;padding-top:.75rem}.b{display:inline-block;background:#111;color:#fff;font-weight:700;font-size:.68rem;padding:.4rem .65rem;text-decoration:none}.s{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:1rem}.s i{display:block;height:2.5rem;border:1px solid #111;background:#f5f5f5}.s i:nth-child(2){background:#C41E3A}.s i:nth-child(3){background:#0047AB}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;div class=&quot;k&quot;&gt;Swiss Grid / Theme 02&lt;/div&gt;&lt;h1 class=&quot;t&quot;&gt;Clarity through type and grid.&lt;/h1&gt;&lt;div class=&quot;r&quot;&gt;&lt;a class=&quot;b&quot; href=&quot;#&quot;&gt;Explore work&lt;/a&gt;&lt;/div&gt;&lt;div class=&quot;s&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
+            </div>
           </div>
-          <div class="preview-label">Live sandboxed preview &rarr;</div>
+          <div class="preview-label">
+            <span class="preview-label-text">Live sandboxed preview — hover a theme</span>
+            <span class="preview-theme" id="hero-theme-label">Swiss Grid</span>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <div class="ticker-group">
+        <span>HTML + CSS + JS</span>
+        <span>Zero server disk</span>
+        <span>SSE token streaming</span>
+        <span>Flask + FastAPI aware</span>
+        <span>4 anti-slop themes</span>
+        <span>NVIDIA Nemotron primary</span>
+        <span>Groq fallback</span>
+      </div>
+      <div class="ticker-group">
+        <span>HTML + CSS + JS</span>
+        <span>Zero server disk</span>
+        <span>SSE token streaming</span>
+        <span>Flask + FastAPI aware</span>
+        <span>4 anti-slop themes</span>
+        <span>NVIDIA Nemotron primary</span>
+        <span>Groq fallback</span>
+      </div>
+    </div>
+  </div>
+
   <section id="how-it-works" class="section section-zero-disk">
     <div class="container">
-      <h2 class="section-title reveal">Zero-Disk Runtime</h2>
-      <p class="section-intro reveal">
-        Generated websites are <b>never</b> written to server disk. Everything
-        lives in RAM and browser memory, from generation to export.
-      </p>
+      <div class="section-head reveal">
+        <span class="section-kicker">01 / The pipeline</span>
+        <h2 class="section-title">Zero-Disk Runtime</h2>
+        <p class="section-intro">
+          Generated websites are <b>never</b> written to server disk. Everything
+          lives in RAM and browser memory, from generation to export.
+        </p>
+      </div>
       <div class="steps">
         <div class="step reveal">
-          <div class="step-num">1</div>
+          <div class="step-top">
+            <div class="step-num">01</div>
+            <span class="step-tag">Brief</span>
+          </div>
           <h3>Describe</h3>
           <p>Write a prompt, pick a theme, and optionally attach Flask/FastAPI <code>.py</code> files.</p>
         </div>
         <div class="step reveal">
-          <div class="step-num">2</div>
+          <div class="step-top">
+            <div class="step-num">02</div>
+            <span class="step-tag">Stream</span>
+          </div>
           <h3>Generate</h3>
           <p>CraftiPy parses your backend, streams the UI token-by-token over SSE, and renders it live in a sandboxed iframe.</p>
         </div>
         <div class="step reveal">
-          <div class="step-num">3</div>
+          <div class="step-top">
+            <div class="step-num">03</div>
+            <span class="step-tag">Ship</span>
+          </div>
           <h3>Refine &amp; Export</h3>
           <p>Request targeted changes, undo anytime, then download the project as an in-memory <code>.zip</code>.</p>
         </div>
       </div>
       <div class="zero-disk-note reveal">
-        <strong>Files never touch server disk:</strong> they move from
-        <code>dict[str, str]</code> &rarr; <code>io.BytesIO</code> &rarr; SSE &rarr;
-        <code>window.craftFiles</code> &rarr; <code>&lt;iframe srcdoc&gt;</code> &rarr; browser download.
+        <div class="note-label">In-memory data path</div>
+        <p>
+          <strong>Files never touch server disk:</strong> they move from
+          <code>dict[str, str]</code> &rarr; <code>io.BytesIO</code> &rarr; SSE &rarr;
+          <code>window.craftFiles</code> &rarr; <code>&lt;iframe srcdoc&gt;</code> &rarr; browser download.
+        </p>
       </div>
     </div>
   </section>
 
-  <section class="section section-themes">
+  <section id="themes" class="section section-themes">
     <div class="container">
-      <h2 class="section-title reveal">Four Anti-Slop Design Systems</h2>
-      <p class="section-intro reveal">
-        Opinionated, high-craft CSS themes so generated sites avoid generic
-        Tailwind/gradient slop. Each ships as a ~150-token LLM cheat sheet.
-      </p>
+      <div class="section-head reveal">
+        <span class="section-kicker">02 / Design systems</span>
+        <h2 class="section-title">Four Anti-Slop Themes</h2>
+        <p class="section-intro">
+          Opinionated, high-craft CSS themes so generated sites avoid generic
+          Tailwind/gradient slop. Each ships as a ~150-token LLM cheat sheet.
+        </p>
+        <p class="theme-hint">Hover or focus a card to update the live hero preview</p>
+      </div>
       <div class="theme-grid" id="theme-grid">
-        <article class="theme-card reveal" data-theme="editorial_serif">
-          <div class="theme-header">
-            <h3>Editorial Serif</h3>
-            <span class="theme-id">editorial_serif</span>
+        <article class="theme-card reveal" data-theme="editorial_serif" tabindex="0" style="--t-bg:#FAF8F5; --t-ink:#1A1917; --t-accent:#8A6D3B; --t-button-text:#FFFFFF;">
+          <div class="theme-preview" aria-hidden="true">
+            <div class="theme-preview-bar"><span></span><span></span><span></span></div>
+            <div class="theme-preview-body">
+              <span class="tp-kicker">Atelier No. 04</span>
+              <span class="tp-title">The quiet craft of type</span>
+              <span class="tp-line"></span>
+              <span class="tp-line short"></span>
+              <span class="tp-button">Read essay</span>
+            </div>
           </div>
-          <p class="theme-desc">Warm paper, ink serif, hairline rules.</p>
-          <div class="theme-swatch">
-            <span class="swatch" style="background:#FAF8F5"></span>
-            <span class="swatch" style="background:#1A1917"></span>
-            <span class="swatch" style="background:#8A6D3B"></span>
-            <span class="swatch" style="background:#D8D3CB"></span>
+          <div class="theme-card-body">
+            <div class="theme-header">
+              <h3>Editorial Serif</h3>
+              <span class="theme-id">editorial_serif</span>
+            </div>
+            <p class="theme-desc">Warm paper, ink serif, hairline rules.</p>
+            <div class="theme-swatch">
+              <span class="swatch" style="background:#FAF8F5"></span>
+              <span class="swatch" style="background:#1A1917"></span>
+              <span class="swatch" style="background:#8A6D3B"></span>
+              <span class="swatch" style="background:#D8D3CB"></span>
+            </div>
+            <p class="theme-best">Best for: landing pages, blogs, portfolios</p>
           </div>
-          <p class="theme-best">Best for: landing pages, blogs, portfolios</p>
         </article>
-        <article class="theme-card reveal" data-theme="swiss_grid">
-          <div class="theme-header">
-            <h3>Swiss Grid</h3>
-            <span class="theme-id">swiss_grid</span>
+        <article class="theme-card is-active reveal" data-theme="swiss_grid" tabindex="0" style="--t-bg:#FFFFFF; --t-ink:#111111; --t-accent:#C41E3A; --t-button-text:#FFFFFF;">
+          <div class="theme-preview" aria-hidden="true">
+            <div class="theme-preview-bar"><span></span><span></span><span></span></div>
+            <div class="theme-preview-body">
+              <span class="tp-kicker">Grid / 12 columns</span>
+              <span class="tp-title">Clarity through grid and type</span>
+              <span class="tp-line"></span>
+              <span class="tp-line short"></span>
+              <span class="tp-button">Explore work</span>
+            </div>
           </div>
-          <p class="theme-desc">Monochrome, 12-col grid, vermilion/cobalt accent.</p>
-          <div class="theme-swatch">
-            <span class="swatch" style="background:#FFFFFF"></span>
-            <span class="swatch" style="background:#111111"></span>
-            <span class="swatch" style="background:#C41E3A"></span>
-            <span class="swatch" style="background:#0047AB"></span>
+          <div class="theme-card-body">
+            <div class="theme-header">
+              <h3>Swiss Grid</h3>
+              <span class="theme-id">swiss_grid</span>
+            </div>
+            <p class="theme-desc">Monochrome, 12-col grid, vermilion/cobalt accent.</p>
+            <div class="theme-swatch">
+              <span class="swatch" style="background:#FFFFFF"></span>
+              <span class="swatch" style="background:#111111"></span>
+              <span class="swatch" style="background:#C41E3A"></span>
+              <span class="swatch" style="background:#0047AB"></span>
+            </div>
+            <p class="theme-best">Best for: dashboards, structured forms</p>
           </div>
-          <p class="theme-best">Best for: dashboards, structured forms</p>
         </article>
-        <article class="theme-card reveal" data-theme="tactile_brutalist">
-          <div class="theme-header">
-            <h3>Tactile Brutalist</h3>
-            <span class="theme-id">tactile_brutalist</span>
+        <article class="theme-card reveal" data-theme="tactile_brutalist" tabindex="0" style="--t-bg:#F0F0F0; --t-ink:#111111; --t-accent:#FF0055; --t-button-text:#111111;">
+          <div class="theme-preview" aria-hidden="true">
+            <div class="theme-preview-bar"><span></span><span></span><span></span></div>
+            <div class="theme-preview-body">
+              <span class="tp-kicker">Build 0.9 / Beta</span>
+              <span class="tp-title">Loud borders, honest shadows</span>
+              <span class="tp-line"></span>
+              <span class="tp-line short"></span>
+              <span class="tp-button">Launch tool</span>
+            </div>
           </div>
-          <p class="theme-desc">2px borders, hard shadows, tactile press states.</p>
-          <div class="theme-swatch">
-            <span class="swatch" style="background:#F0F0F0"></span>
-            <span class="swatch" style="background:#FFFFFF"></span>
-            <span class="swatch" style="background:#FF0055"></span>
-            <span class="swatch" style="background:#111111"></span>
+          <div class="theme-card-body">
+            <div class="theme-header">
+              <h3>Tactile Brutalist</h3>
+              <span class="theme-id">tactile_brutalist</span>
+            </div>
+            <p class="theme-desc">2px borders, hard shadows, tactile press states.</p>
+            <div class="theme-swatch">
+              <span class="swatch" style="background:#F0F0F0"></span>
+              <span class="swatch" style="background:#FFFFFF"></span>
+              <span class="swatch" style="background:#FF0055"></span>
+              <span class="swatch" style="background:#111111"></span>
+            </div>
+            <p class="theme-best">Best for: developer tools, creative utilities</p>
           </div>
-          <p class="theme-best">Best for: developer tools, creative utilities</p>
         </article>
-        <article class="theme-card reveal" data-theme="density_console">
-          <div class="theme-header">
-            <h3>Density Console</h3>
-            <span class="theme-id">density_console</span>
+        <article class="theme-card reveal" data-theme="density_console" tabindex="0" style="--t-bg:#0D1117; --t-ink:#C9D1D9; --t-accent:#58A6FF; --t-button-text:#0D1117;">
+          <div class="theme-preview" aria-hidden="true">
+            <div class="theme-preview-bar"><span></span><span></span><span></span></div>
+            <div class="theme-preview-body">
+              <span class="tp-kicker">cluster / us-east-1</span>
+              <span class="tp-title">System status: operational</span>
+              <span class="tp-line"></span>
+              <span class="tp-line short"></span>
+              <span class="tp-button">Inspect logs</span>
+            </div>
           </div>
-          <p class="theme-desc">Dark obsidian IDE surface, semantic status colors.</p>
-          <div class="theme-swatch">
-            <span class="swatch" style="background:#0D1117"></span>
-            <span class="swatch" style="background:#161B22"></span>
-            <span class="swatch" style="background:#58A6FF"></span>
-            <span class="swatch" style="background:#30363D"></span>
+          <div class="theme-card-body">
+            <div class="theme-header">
+              <h3>Density Console</h3>
+              <span class="theme-id">density_console</span>
+            </div>
+            <p class="theme-desc">Dark obsidian IDE surface, semantic status colors.</p>
+            <div class="theme-swatch">
+              <span class="swatch" style="background:#0D1117"></span>
+              <span class="swatch" style="background:#161B22"></span>
+              <span class="swatch" style="background:#58A6FF"></span>
+              <span class="swatch" style="background:#30363D"></span>
+            </div>
+            <p class="theme-best">Best for: admin panels, API explorers</p>
           </div>
-          <p class="theme-best">Best for: admin panels, API explorers</p>
         </article>
       </div>
+    </div>
+  </section>
+
+  <section class="cta-band">
+    <div class="container cta-inner reveal">
+      <div>
+        <span class="section-kicker light">03 / Ready when you are</span>
+        <h2>Ship the frontend.<br>Keep your disk clean.</h2>
+      </div>
+      <a href="/studio" class="btn btn-accent btn-large">Open Studio &rarr;</a>
     </div>
   </section>
 
   <footer class="site-footer">
     <div class="container">
+      <div class="footer-top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">C</span>
+          <span class="brand-name">Crafti<span>Py</span></span>
+        </div>
+        <div class="footer-links">
+          <a href="#how-it-works">Process</a>
+          <a href="#themes">Themes</a>
+          <a href="/studio">Studio</a>
+        </div>
+      </div>
       <p>&copy; 2026 CraftiPy. Built with FastAPI &middot; LangGraph &middot; <span class="accent">NVIDIA Nemotron</span> &middot; Groq fallback &middot; Neon PostgreSQL.</p>
       <p class="footer-note">Vanilla HTML, CSS &amp; JavaScript — because good frontends don't need a framework.</p>
     </div>
