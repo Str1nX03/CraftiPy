@@ -449,6 +449,10 @@
     el.undoCount.textContent = "0";
     el.downloadBtn.disabled = true;
 
+    // Switch to code mode immediately so the user sees live coding
+    window.craftFiles["templates/index.html"] = "";
+    showCode("templates/index.html");
+
     abortController = new AbortController();
 
     try {
